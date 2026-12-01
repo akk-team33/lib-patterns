@@ -20,6 +20,7 @@
         <module>collection-mneme</module>
         <module>json-charon</module>
         <module>records-triton</module>
+        <module>streamable-galatea</module>
     </modules>
 
     <dependencyManagement>

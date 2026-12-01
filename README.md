@@ -19,6 +19,7 @@ Java 17 or later
   * collection-mneme (Team33 Collection Library - Edition "mneme")
   * json-charon (Team33 JSON Library - Edition "charon")
   * records-triton (Team33 Records Library - Edition "triton")
+  * streamable-galatea (Team33 Streamable Library - Edition "galatea")
 
 ### Drafts - not deployed, not featured
 
@@ -55,7 +56,6 @@ Java 17 or later
   * records-metis (Team33 Records Library - Edition "metis") - 2.10.2
   * reflect-luna (Team33 Reflection Library - Edition "luna") - 2.7.2
   * reflect-pandora (Team33 Reflection Library - Edition "pandora") - 2.7.2
-  * streamable-galatea (Team33 Streamable Library - Edition "galatea") - 2.10.2
   * typing-proteus (Team33 Typing Library - Edition "proteus") - 2.11.0
   * value-sinope (Team33 Value Library - Edition "sinope") - 2.9.0
 
@@ -108,6 +108,9 @@ Java 17 or later
 * Added module json-charon
 * Unpinned module records-triton:
   * Applied module json-charon
+* Unpinned module streamable-galatea:
+  * ☐ Added some factory methods *.by(*)
+  * ☐ Marked some factory methods *.of(*) as deprecated
 * Module collection-mneme:
   * Added some factory methods *.by(*)
   * Marked some factory methods *.of(*) as deprecated
@@ -222,7 +225,7 @@ Java 17 or later
 * Module records-triton:
   * Refined dependencies
 * Module typing-proteus:
-  * Refined javadoc
+  * Refined Javadoc
 * Unpinned module building-elara:
   * Added method Setup.forEach (Stream)
   * Marked as deprecated:
@@ -360,7 +363,7 @@ Java 17 or later
 * Marked module hierarchy-mab as deprecated
 * Refined module io-deimos ...
   * refined dependencies
-  * fixed javadoc
+  * fixed Javadoc
 
 ### 2.7.1
 
