@@ -50,8 +50,16 @@ public interface Streamable<E> {
      *
      * @param <E> The type of the contained elements.
      */
-    static <E> Streamable<E> of(final E[] elements) {
+    static <E> Streamable<E> by(final E[] elements) {
         return () -> Stream.of(elements);
+    }
+
+    /**
+     * @deprecated use {@link #by(Object[])} instead.
+     */
+    @Deprecated
+    static <E> Streamable<E> of(final E[] elements) {
+        return by(elements);
     }
 
     /**
@@ -59,12 +67,20 @@ public interface Streamable<E> {
      *
      * @param <E> The type of the contained elements.
      */
-    static <E> Streamable<E> of(final Iterable<E> iterable) {
+    static <E> Streamable<E> by(final Iterable<E> iterable) {
         if (iterable instanceof final Collection<E> collection) {
             return collection::stream;
         } else {
             return () -> StreamSupport.stream(iterable.spliterator(), false);
         }
+    }
+
+    /**
+     * @deprecated use {@link #by(Iterable)} instead.
+     */
+    @Deprecated
+    static <E> Streamable<E> of(final Iterable<E> iterable) {
+        return by(iterable);
     }
 
     /**

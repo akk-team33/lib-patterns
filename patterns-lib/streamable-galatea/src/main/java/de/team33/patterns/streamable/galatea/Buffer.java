@@ -57,7 +57,7 @@ public final class Buffer<E> implements Streamable<E> {
      * @param <E> The type of the contained elements.
      */
     public static <E> Buffer<E> of(final E[] elements) {
-        return by(Streamable.of(elements));
+        return by(Streamable.by(elements));
     }
 
     /**
@@ -66,7 +66,7 @@ public final class Buffer<E> implements Streamable<E> {
      * @param <E> The type of the contained elements.
      */
     public static <E> Buffer<E> of(final Iterable<? extends E> iterable) {
-        return by(Streamable.of(iterable));
+        return by(Streamable.by(iterable));
     }
 
     /**

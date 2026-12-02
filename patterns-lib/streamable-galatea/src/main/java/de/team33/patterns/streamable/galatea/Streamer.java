@@ -42,15 +42,15 @@ public interface Streamer<E> extends Streamable<E> {
      */
     @Deprecated
     static <E> Streamer<E> of(final E[] elements) {
-        return by(Streamable.of(elements));
+        return by(Streamable.by(elements));
     }
 
     /**
-     * @deprecated use {@link Buffer#of(Iterable)} instead.
+     * @deprecated use {@link Buffer#by(Iterable)} instead.
      */
     @Deprecated
     static <E> Streamer<E> of(final Iterable<E> iterable) {
-        return by(Streamable.of(iterable));
+        return by(Streamable.by(iterable));
     }
 
     /**

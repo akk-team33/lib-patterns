@@ -75,7 +75,7 @@ public final class FinalList<E> extends ImmutableList<E> implements RandomAccess
      * @param <E> the type of elements in the resulting list.
      */
     public static <E> FinalList<E> by(final E[] source) {
-        return new FinalList<>(Streamable.of(source));
+        return new FinalList<>(Streamable.by(source));
     }
 
     /**

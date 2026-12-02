@@ -77,7 +77,7 @@ public final class FinalSet<E> extends ImmutableSet<E> {
      * @param <E> the type of elements in the resulting set.
      */
     public static <E> FinalSet<E> by(final E[] source) {
-        return new FinalSet<>(Streamable.of(source));
+        return new FinalSet<>(Streamable.by(source));
     }
 
     /**

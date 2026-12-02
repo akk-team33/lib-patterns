@@ -29,67 +29,67 @@ class StreamableTest {
 
     @Test
     final void of_Iterable() {
-        assertEquals(origin, Streamable.of(origin::iterator).toList());
-        assertEquals(origin, Streamable.of(origin).toList());
+        assertEquals(origin, Streamable.by(origin::iterator).toList());
+        assertEquals(origin, Streamable.by(origin).toList());
     }
 
     @Test
     final void isEmpty() {
         assertTrue(Streamable.empty().isEmpty());
-        assertTrue(Streamable.of(EMPTY_LIST).isEmpty());
-        assertEquals(EMPTY_LIST.isEmpty(), Streamable.of(EMPTY_LIST).isEmpty());
-        assertFalse(Streamable.of(origin).isEmpty());
-        assertEquals(origin.isEmpty(), Streamable.of(origin).isEmpty());
+        assertTrue(Streamable.by(EMPTY_LIST).isEmpty());
+        assertEquals(EMPTY_LIST.isEmpty(), Streamable.by(EMPTY_LIST).isEmpty());
+        assertFalse(Streamable.by(origin).isEmpty());
+        assertEquals(origin.isEmpty(), Streamable.by(origin).isEmpty());
     }
 
     @Test
     final void containsAny() {
-        assertTrue(Streamable.of(List.of(GENERATOR.anyString())).containsAny());
-        assertTrue(Streamable.of(origin).containsAny());
-        assertEquals(0 < origin.size(), Streamable.of(origin).containsAny());
-        assertFalse(Streamable.of(EMPTY_LIST).containsAny());
-        assertEquals(0 < EMPTY_LIST.size(), Streamable.of(EMPTY_LIST).containsAny());
+        assertTrue(Streamable.by(List.of(GENERATOR.anyString())).containsAny());
+        assertTrue(Streamable.by(origin).containsAny());
+        assertEquals(0 < origin.size(), Streamable.by(origin).containsAny());
+        assertFalse(Streamable.by(EMPTY_LIST).containsAny());
+        assertEquals(0 < EMPTY_LIST.size(), Streamable.by(EMPTY_LIST).containsAny());
     }
 
     @Test
     final void containsAny_withPredicate() {
         for (final String element : combined) {
             assertEquals(origin.contains(element),
-                         Streamable.of(origin).containsAny(item -> Objects.equals(item, element)));
+                         Streamable.by(origin).containsAny(item -> Objects.equals(item, element)));
         }
 
-        assertThrows(NullPointerException.class, () -> Streamable.of(origin).containsAny((Predicate<Object>) null));
+        assertThrows(NullPointerException.class, () -> Streamable.by(origin).containsAny((Predicate<Object>) null));
         assertThrows(NullPointerException.class, () -> Streamable.empty().containsAny((Predicate<Object>) null));
     }
 
     @SuppressWarnings("SuspiciousMethodCalls")
     @Test
     final void containsAll_withPredicate() {
-        assertTrue(Streamable.of(combined).containsAll(combined::contains));
-        assertTrue(Streamable.of(origin).containsAll(combined::contains));
+        assertTrue(Streamable.by(combined).containsAll(combined::contains));
+        assertTrue(Streamable.by(origin).containsAll(combined::contains));
         assertTrue(Streamable.empty().containsAll(origin::contains));
-        assertFalse(Streamable.of(combined).containsAll(origin::contains));
+        assertFalse(Streamable.by(combined).containsAll(origin::contains));
 
-        assertThrows(NullPointerException.class, () -> Streamable.of(origin).containsAll((Predicate<Object>) null));
+        assertThrows(NullPointerException.class, () -> Streamable.by(origin).containsAll((Predicate<Object>) null));
         assertThrows(NullPointerException.class, () -> Streamable.empty().containsAll((Predicate<Object>) null));
     }
 
     @Test
     final void contains() {
         for (final String element : combined) {
-            assertEquals(origin.contains(element), Streamable.of(origin).contains(element));
+            assertEquals(origin.contains(element), Streamable.by(origin).contains(element));
         }
-        assertEquals(origin.contains(null), Streamable.of(origin).contains(null));
+        assertEquals(origin.contains(null), Streamable.by(origin).contains(null));
     }
 
     @Test
     final void containsAny_candidates() {
-        assertTrue(Streamable.of(origin).containsAny(combined::stream));
-        assertFalse(Streamable.of(origin).containsAny(other::stream));
+        assertTrue(Streamable.by(origin).containsAny(combined::stream));
+        assertFalse(Streamable.by(origin).containsAny(other::stream));
 
         assertFalse(Streamable.empty().containsAny(origin::stream));
         assertFalse(Streamable.empty().containsAny(Streamable.empty()));
-        assertFalse(Streamable.of(origin).containsAny(Streamable.empty()));
+        assertFalse(Streamable.by(origin).containsAny(Streamable.empty()));
 
         //noinspection DataFlowIssue
         assertThrows(NullPointerException.class, () -> Streamable.empty().containsAny((Streamable<?>) null));
@@ -97,26 +97,26 @@ class StreamableTest {
 
     @Test
     final void containsAll_candidates() {
-        assertTrue(Streamable.of(combined).containsAll(List.of(combined.get(0),
+        assertTrue(Streamable.by(combined).containsAll(List.of(combined.get(0),
                                                                combined.get(2),
                                                                combined.get(3),
                                                                combined.get(5))::stream));
 
-        assertTrue(Streamable.of(combined).containsAll(origin::stream));
-        assertEquals(combined.containsAll(origin), Streamable.of(combined).containsAll(origin::stream));
+        assertTrue(Streamable.by(combined).containsAll(origin::stream));
+        assertEquals(combined.containsAll(origin), Streamable.by(combined).containsAll(origin::stream));
 
-        assertTrue(Streamable.of(origin).containsAll(EMPTY_LIST::stream));
-        assertEquals(origin.containsAll(EMPTY_LIST), Streamable.of(origin).containsAll(EMPTY_LIST::stream));
+        assertTrue(Streamable.by(origin).containsAll(EMPTY_LIST::stream));
+        assertEquals(origin.containsAll(EMPTY_LIST), Streamable.by(origin).containsAll(EMPTY_LIST::stream));
 
-        assertFalse(Streamable.of(origin).containsAll(other::stream));
-        assertEquals(origin.containsAll(other), Streamable.of(origin).containsAll(other::stream));
+        assertFalse(Streamable.by(origin).containsAll(other::stream));
+        assertEquals(origin.containsAll(other), Streamable.by(origin).containsAll(other::stream));
 
-        assertFalse(Streamable.of(origin).containsAll(combined::stream));
-        assertEquals(origin.containsAll(combined), Streamable.of(origin).containsAll(combined::stream));
+        assertFalse(Streamable.by(origin).containsAll(combined::stream));
+        assertEquals(origin.containsAll(combined), Streamable.by(origin).containsAll(combined::stream));
 
         assertFalse(Streamable.empty().containsAll(origin::stream));
         assertTrue(Streamable.empty().containsAll(Streamable.empty()));
-        assertTrue(Streamable.of(origin).containsAll(Streamable.empty()));
+        assertTrue(Streamable.by(origin).containsAll(Streamable.empty()));
 
         //noinspection DataFlowIssue
         assertThrows(NullPointerException.class, () -> Streamable.empty().containsAll((Streamable<?>) null));
@@ -125,16 +125,16 @@ class StreamableTest {
     @Test
     final void forEach() {
         final List<String> result = new LinkedList<>();
-        Streamable.of(origin).forEach(result::add);
+        Streamable.by(origin).forEach(result::add);
         assertEquals(origin, result);
     }
 
     @Test
     final void forEach_null() {
-        assertThrows(NullPointerException.class, () -> Streamable.of(origin).forEach(null));
+        assertThrows(NullPointerException.class, () -> Streamable.by(origin).forEach(null));
         assertThrows(NullPointerException.class, () -> Streamable.empty().forEach(null));
-        assertThrows(NullPointerException.class, () -> Streamable.of(EMPTY_LIST).forEach(null));
-        assertThrows(NullPointerException.class, () -> Streamable.of(EMPTY_LIST).forEach(null));
+        assertThrows(NullPointerException.class, () -> Streamable.by(EMPTY_LIST).forEach(null));
+        assertThrows(NullPointerException.class, () -> Streamable.by(EMPTY_LIST).forEach(null));
     }
 
     @Test

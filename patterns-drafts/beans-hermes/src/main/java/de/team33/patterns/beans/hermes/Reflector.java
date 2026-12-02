@@ -28,7 +28,7 @@ final class Reflector<T> {
             throw new IllegalArgumentException(("no record type:%n" +
                                                 "    %s%n").formatted(recordClass));
         }
-        this.components = Streamable.of(recordClass.getRecordComponents());
+        this.components = Streamable.by(recordClass.getRecordComponents());
         this.description = components.stream()
                                      .map(FinalEntry.mapping(RecordComponent::getName, RecordComponent::getType))
                                      .collect(FinalMap.collector());
