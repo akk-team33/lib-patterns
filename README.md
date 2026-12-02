@@ -88,10 +88,10 @@ Java 17 or later
 
 ### further
 
-* ☐ Pinned module streamable-galatea to 2.13.0-SNAPSHOT (still featured)
-* ☐ Pinned module collection-mneme to 2.13.0-SNAPSHOT (still featured)
-* ☐ Pinned module json-charon to 2.13.0-SNAPSHOT (still featured)
-* ☐ Pinned module records-triton to 2.13.0-SNAPSHOT (still featured)
+* ☐ Pinned module streamable-galatea to 2.13.0 (still featured)
+* ☐ Pinned module collection-mneme to 2.13.0 (still featured)
+* ☐ Pinned module json-charon to 2.13.0 (still featured)
+* ☐ Pinned module records-triton to 2.13.0 (still featured)
 * ☐ Module arbitrary-mimas:
   * ☐ Removed deprecated items
 * ☐ Module streamable-galatea:
@@ -104,7 +104,7 @@ Java 17 or later
 
 ## Change Log
 
-### 2.13.0-SNAPSHOT
+### 2.13.0
 
 * Added module json-charon
 * Unpinned module records-triton:
