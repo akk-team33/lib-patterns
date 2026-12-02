@@ -56,8 +56,16 @@ public final class Buffer<E> implements Streamable<E> {
      *
      * @param <E> The type of the contained elements.
      */
-    public static <E> Buffer<E> of(final E[] elements) {
+    public static <E> Buffer<E> by(final E[] elements) {
         return by(Streamable.by(elements));
+    }
+
+    /**
+     * @deprecated use {@link #by(Object[])} instead.
+     */
+    @Deprecated
+    public static <E> Buffer<E> of(final E[] elements) {
+        return by(elements);
     }
 
     /**
@@ -65,8 +73,16 @@ public final class Buffer<E> implements Streamable<E> {
      *
      * @param <E> The type of the contained elements.
      */
-    public static <E> Buffer<E> of(final Iterable<? extends E> iterable) {
+    public static <E> Buffer<E> by(final Iterable<? extends E> iterable) {
         return by(Streamable.by(iterable));
+    }
+
+    /**
+     * @deprecated use {@link #by(Iterable)} instead.
+     */
+    @Deprecated
+    public static <E> Buffer<E> of(final Iterable<? extends E> iterable) {
+        return by(iterable);
     }
 
     /**

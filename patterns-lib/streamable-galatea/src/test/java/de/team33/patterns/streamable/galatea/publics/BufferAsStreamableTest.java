@@ -30,67 +30,67 @@ class BufferAsStreamableTest {
 
     @Test
     final void of_Iterable() {
-        assertEquals(origin, Buffer.of(origin::iterator).toList());
-        assertEquals(origin, Buffer.of(origin).toList());
+        assertEquals(origin, Buffer.by(origin::iterator).toList());
+        assertEquals(origin, Buffer.by(origin).toList());
     }
 
     @Test
     final void isEmpty() {
         assertTrue(Buffer.empty().isEmpty());
-        assertTrue(Buffer.of(EMPTY_LIST).isEmpty());
-        assertEquals(EMPTY_LIST.isEmpty(), Buffer.of(EMPTY_LIST).isEmpty());
-        assertFalse(Buffer.of(origin).isEmpty());
-        assertEquals(origin.isEmpty(), Buffer.of(origin).isEmpty());
+        assertTrue(Buffer.by(EMPTY_LIST).isEmpty());
+        assertEquals(EMPTY_LIST.isEmpty(), Buffer.by(EMPTY_LIST).isEmpty());
+        assertFalse(Buffer.by(origin).isEmpty());
+        assertEquals(origin.isEmpty(), Buffer.by(origin).isEmpty());
     }
 
     @Test
     final void containsAny() {
-        assertTrue(Buffer.of(List.of(GENERATOR.anyString())).containsAny());
-        assertTrue(Buffer.of(origin).containsAny());
-        assertEquals(0 < origin.size(), Buffer.of(origin).containsAny());
-        assertFalse(Buffer.of(EMPTY_LIST).containsAny());
-        assertEquals(0 < EMPTY_LIST.size(), Buffer.of(EMPTY_LIST).containsAny());
+        assertTrue(Buffer.by(List.of(GENERATOR.anyString())).containsAny());
+        assertTrue(Buffer.by(origin).containsAny());
+        assertEquals(0 < origin.size(), Buffer.by(origin).containsAny());
+        assertFalse(Buffer.by(EMPTY_LIST).containsAny());
+        assertEquals(0 < EMPTY_LIST.size(), Buffer.by(EMPTY_LIST).containsAny());
     }
 
     @Test
     final void containsAny_withPredicate() {
         for (final String element : combined) {
             assertEquals(origin.contains(element),
-                         Buffer.of(origin).containsAny(item -> Objects.equals(item, element)));
+                         Buffer.by(origin).containsAny(item -> Objects.equals(item, element)));
         }
 
-        assertThrows(NullPointerException.class, () -> Buffer.of(origin).containsAny((Predicate<Object>) null));
+        assertThrows(NullPointerException.class, () -> Buffer.by(origin).containsAny((Predicate<Object>) null));
         assertThrows(NullPointerException.class, () -> Buffer.empty().containsAny((Predicate<Object>) null));
     }
 
     @SuppressWarnings("SuspiciousMethodCalls")
     @Test
     final void containsAll_withPredicate() {
-        assertTrue(Buffer.of(combined).containsAll(combined::contains));
-        assertTrue(Buffer.of(origin).containsAll(combined::contains));
+        assertTrue(Buffer.by(combined).containsAll(combined::contains));
+        assertTrue(Buffer.by(origin).containsAll(combined::contains));
         assertTrue(Buffer.empty().containsAll(origin::contains));
-        assertFalse(Buffer.of(combined).containsAll(origin::contains));
+        assertFalse(Buffer.by(combined).containsAll(origin::contains));
 
-        assertThrows(NullPointerException.class, () -> Buffer.of(origin).containsAll((Predicate<Object>) null));
+        assertThrows(NullPointerException.class, () -> Buffer.by(origin).containsAll((Predicate<Object>) null));
         assertThrows(NullPointerException.class, () -> Buffer.empty().containsAll((Predicate<Object>) null));
     }
 
     @Test
     final void contains() {
         for (final String element : combined) {
-            assertEquals(origin.contains(element), Buffer.of(origin).contains(element));
+            assertEquals(origin.contains(element), Buffer.by(origin).contains(element));
         }
-        assertEquals(origin.contains(null), Buffer.of(origin).contains(null));
+        assertEquals(origin.contains(null), Buffer.by(origin).contains(null));
     }
 
     @Test
     final void containsAny_candidates() {
-        assertTrue(Buffer.of(origin).containsAny(combined::stream));
-        assertFalse(Buffer.of(origin).containsAny(other::stream));
+        assertTrue(Buffer.by(origin).containsAny(combined::stream));
+        assertFalse(Buffer.by(origin).containsAny(other::stream));
 
         assertFalse(Buffer.empty().containsAny(origin::stream));
         assertFalse(Buffer.empty().containsAny(Buffer.empty()));
-        assertFalse(Buffer.of(origin).containsAny(Buffer.empty()));
+        assertFalse(Buffer.by(origin).containsAny(Buffer.empty()));
 
         //noinspection DataFlowIssue
         assertThrows(NullPointerException.class, () -> Buffer.empty().containsAny((Streamable<?>) null));
@@ -98,26 +98,26 @@ class BufferAsStreamableTest {
 
     @Test
     final void containsAll_candidates() {
-        assertTrue(Buffer.of(combined).containsAll(List.of(combined.get(0),
+        assertTrue(Buffer.by(combined).containsAll(List.of(combined.get(0),
                                                            combined.get(2),
                                                            combined.get(3),
                                                            combined.get(5))::stream));
 
-        assertTrue(Buffer.of(combined).containsAll(origin::stream));
-        assertEquals(combined.containsAll(origin), Buffer.of(combined).containsAll(origin::stream));
+        assertTrue(Buffer.by(combined).containsAll(origin::stream));
+        assertEquals(combined.containsAll(origin), Buffer.by(combined).containsAll(origin::stream));
 
-        assertTrue(Buffer.of(origin).containsAll(EMPTY_LIST::stream));
-        assertEquals(origin.containsAll(EMPTY_LIST), Buffer.of(origin).containsAll(EMPTY_LIST::stream));
+        assertTrue(Buffer.by(origin).containsAll(EMPTY_LIST::stream));
+        assertEquals(origin.containsAll(EMPTY_LIST), Buffer.by(origin).containsAll(EMPTY_LIST::stream));
 
-        assertFalse(Buffer.of(origin).containsAll(other::stream));
-        assertEquals(origin.containsAll(other), Buffer.of(origin).containsAll(other::stream));
+        assertFalse(Buffer.by(origin).containsAll(other::stream));
+        assertEquals(origin.containsAll(other), Buffer.by(origin).containsAll(other::stream));
 
-        assertFalse(Buffer.of(origin).containsAll(combined::stream));
-        assertEquals(origin.containsAll(combined), Buffer.of(origin).containsAll(combined::stream));
+        assertFalse(Buffer.by(origin).containsAll(combined::stream));
+        assertEquals(origin.containsAll(combined), Buffer.by(origin).containsAll(combined::stream));
 
         assertFalse(Buffer.empty().containsAll(origin::stream));
         assertTrue(Buffer.empty().containsAll(Buffer.empty()));
-        assertTrue(Buffer.of(origin).containsAll(Buffer.empty()));
+        assertTrue(Buffer.by(origin).containsAll(Buffer.empty()));
 
         //noinspection DataFlowIssue
         assertThrows(NullPointerException.class, () -> Buffer.empty().containsAll((Streamable<?>) null));
@@ -126,16 +126,16 @@ class BufferAsStreamableTest {
     @Test
     final void forEach() {
         final List<String> result = new LinkedList<>();
-        Buffer.of(origin).forEach(result::add);
+        Buffer.by(origin).forEach(result::add);
         assertEquals(origin, result);
     }
 
     @Test
     final void forEach_null() {
-        assertThrows(NullPointerException.class, () -> Buffer.of(origin).forEach(null));
+        assertThrows(NullPointerException.class, () -> Buffer.by(origin).forEach(null));
         assertThrows(NullPointerException.class, () -> Buffer.empty().forEach(null));
-        assertThrows(NullPointerException.class, () -> Buffer.of(EMPTY_LIST).forEach(null));
-        assertThrows(NullPointerException.class, () -> Buffer.of(EMPTY_LIST).forEach(null));
+        assertThrows(NullPointerException.class, () -> Buffer.by(EMPTY_LIST).forEach(null));
+        assertThrows(NullPointerException.class, () -> Buffer.by(EMPTY_LIST).forEach(null));
     }
 
     @Test

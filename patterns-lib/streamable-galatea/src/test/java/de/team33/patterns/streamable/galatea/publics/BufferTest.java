@@ -29,20 +29,20 @@ class BufferTest {
     @Test
     final void add() {
         assertEquals(combined.subList(0, origin.size() + 1),
-                     Buffer.of(origin).add(other.get(0)).toList());
+                     Buffer.by(origin).add(other.get(0)).toList());
     }
 
     @Test
     final void add_more() {
         assertEquals(combined.subList(0, origin.size() + 4),
-                     Buffer.of(origin)
+                     Buffer.by(origin)
                            .addAll(Buffer.of(other.get(0), other.get(1), other.get(2), other.get(3)))
                            .toList());
     }
 
     @Test
     final void addAll() {
-        assertEquals(combined, Buffer.of(origin).addAll(other::stream).toList());
+        assertEquals(combined, Buffer.by(origin).addAll(other::stream).toList());
     }
 
     @Test
@@ -54,14 +54,14 @@ class BufferTest {
     @Test
     final void addAll_array() {
         final String[] array = other.toArray(String[]::new);
-        assertEquals(combined, Buffer.of(origin)
-                                     .addAll(Buffer.of(array))
+        assertEquals(combined, Buffer.by(origin)
+                                     .addAll(Buffer.by(array))
                                      .toList());
     }
 
     @Test
     final void removeIf() {
-        assertEquals(origin, Buffer.of(combined).removeIf(other::contains).toList());
+        assertEquals(origin, Buffer.by(combined).removeIf(other::contains).toList());
     }
 
     @Test
@@ -69,14 +69,14 @@ class BufferTest {
         assertEquals(origin.stream()
                            .filter(not(e -> e.equals(origin.get(2))))
                            .toList(),
-                     Buffer.of(origin)
+                     Buffer.by(origin)
                            .remove(origin.get(2))
                            .toList());
     }
 
     @Test
     final void removeAll() {
-        assertEquals(origin, Buffer.of(combined)
+        assertEquals(origin, Buffer.by(combined)
                                    .removeAll(other::stream)
                                    .toList());
     }
@@ -84,33 +84,33 @@ class BufferTest {
     @Test
     final void removeAll_array() {
         final Object[] array = other.toArray(Object[]::new);
-        assertEquals(origin, Buffer.of(combined)
-                                   .removeAll(Buffer.of(array))
+        assertEquals(origin, Buffer.by(combined)
+                                   .removeAll(Buffer.by(array))
                                    .toList());
     }
 
     @Test
     final void retainIf() {
-        assertEquals(origin, Buffer.of(combined).retainIf(origin::contains).toList());
+        assertEquals(origin, Buffer.by(combined).retainIf(origin::contains).toList());
     }
 
     @Test
     final void retainAll() {
-        assertEquals(origin, Buffer.of(combined).retainAll(origin::stream).toList());
+        assertEquals(origin, Buffer.by(combined).retainAll(origin::stream).toList());
     }
 
     @Test
     final void retainAll_array() {
         final Object[] array = origin.toArray(Object[]::new);
-        assertEquals(origin, Buffer.of(combined)
-                                   .retainAll(Buffer.of(array))
+        assertEquals(origin, Buffer.by(combined)
+                                   .retainAll(Buffer.by(array))
                                    .toList());
     }
 
     @Test
     final void of_Iterable() {
-        assertEquals(origin, Buffer.of(origin::iterator).toList());
-        assertEquals(origin, Buffer.of(origin).toList());
+        assertEquals(origin, Buffer.by(origin::iterator).toList());
+        assertEquals(origin, Buffer.by(origin).toList());
     }
 
     @Test

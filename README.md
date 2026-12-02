@@ -88,18 +88,19 @@ Java 17 or later
 
 ### further
 
+* ☐ Pinned module streamable-galatea to 2.13.0-SNAPSHOT (still featured)
 * ☐ Pinned module collection-mneme to 2.13.0-SNAPSHOT (still featured)
 * ☐ Pinned module json-charon to 2.13.0-SNAPSHOT (still featured)
 * ☐ Pinned module records-triton to 2.13.0-SNAPSHOT (still featured)
-* ☐ Module streamable-galatea:
-  * ☐ Removed deprecated interface Streamer
-* ☐ Module records-triton:
-  * ☐ Support for 'listable' types
-  * ☐ Support for 'mappable' types
 * ☐ Module arbitrary-mimas:
+  * ☐ Removed deprecated items
+* ☐ Module streamable-galatea:
   * ☐ Removed deprecated items
 * ☐ Module collection-mneme:
   * ☐ Removed deprecated items
+* ☐ Module records-triton:
+  * ☐ Support for 'listable' types
+  * ☐ Support for 'mappable' types
 
 ## Change Log
 

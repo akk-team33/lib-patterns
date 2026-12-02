@@ -38,7 +38,7 @@ public interface Streamer<E> extends Streamable<E> {
     }
 
     /**
-     * @deprecated use {@link Buffer#of(Object[])} instead.
+     * @deprecated use {@link Buffer#by(Object[])} instead.
      */
     @Deprecated
     static <E> Streamer<E> of(final E[] elements) {
