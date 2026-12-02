@@ -86,12 +86,13 @@ Java 17 or later
 
 ### next
 
-### further
-
 * ☐ Pinned module streamable-galatea to 2.13.0 (still featured)
 * ☐ Pinned module collection-mneme to 2.13.0 (still featured)
 * ☐ Pinned module json-charon to 2.13.0 (still featured)
 * ☐ Pinned module records-triton to 2.13.0 (still featured)
+
+### further
+
 * ☐ Module arbitrary-mimas:
   * ☐ Removed deprecated items
 * ☐ Module streamable-galatea:
@@ -103,6 +104,8 @@ Java 17 or later
   * ☐ Support for 'mappable' types
 
 ## Change Log
+
+### 2.14.0-SNAPSHOT
 
 ### 2.13.0
 
