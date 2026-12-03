@@ -25,6 +25,7 @@
         <module>concept-alpha</module>
         <module>arbitrary-tyche</module>
         <module>beans-hermes</module>
+        <module>json-triton</module>
         <module>math-my</module>
     </modules>
 

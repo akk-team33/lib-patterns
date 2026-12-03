@@ -73,6 +73,7 @@
                         <artifact>concept-alpha</artifact>
                         <artifact>arbitrary-tyche</artifact>
                         <artifact>beans-hermes</artifact>
+                        <artifact>json-triton</artifact>
                         <artifact>math-my</artifact>
                     </excludeArtifacts>
                 </configuration>

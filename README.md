@@ -27,6 +27,7 @@ Java 17 or later
   * concept-alpha (Misc ideas, concepts and drafts)
   * arbitrary-tyche (Team33 Arbitrary Library - Edition "tyche")
   * beans-hermes (Team33 JavaBeans Library - Edition "hermes")
+  * json-triton (Team33 JSON Library - Edition "triton")
   * math-my (Team33 Math Library - Edition "my")
 
 ### Still Featured
@@ -106,6 +107,9 @@ Java 17 or later
 ## Change Log
 
 ### 2.14.0-SNAPSHOT
+
+* Drafts:
+  * Added module json-triton
 
 ### 2.13.0
 
