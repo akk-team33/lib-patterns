@@ -103,7 +103,7 @@ final class Resolver {
     }
 
     private Object mapStringable(final Json.Value source) {
-        return Stringable.decode(targetType.core(), source.asString());
+        return Stringable.INSTANCE.decode(targetType.core(), source.asString());
     }
 
     private Enum<?> mapEnum(final Json.Value source) {
@@ -147,7 +147,7 @@ final class Resolver {
         ENUM(Class::isEnum, Json.Type.STRING, Resolver::mapEnum),
         ARRAY(Class::isArray, Json.Type.ARRAY, Resolver::mapArray),
         RECORD(Class::isRecord, Json.Type.OBJECT, Resolver::mapRecord),
-        STRINGABLE(Stringable::supports, Json.Type.STRING, Resolver::mapStringable);
+        STRINGABLE(Stringable.INSTANCE::supports, Json.Type.STRING, Resolver::mapStringable);
 
         private static final Values<Mapping> VALUES = Values.of(Mapping.class);
 

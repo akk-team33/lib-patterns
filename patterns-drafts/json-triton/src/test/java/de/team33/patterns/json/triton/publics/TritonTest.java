@@ -1,5 +1,6 @@
 package de.team33.patterns.json.triton.publics;
 
+import de.team33.patterns.arbitrary.mimas.Generator;
 import de.team33.patterns.json.triton.RenderOption;
 import de.team33.patterns.json.triton.Triton;
 import de.team33.patterns.json.triton.TritonTestBase;
@@ -20,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TritonTest extends TritonTestBase {
 
-    private static final Supply SUPPLY = new Supply();
+    private static final Generator SUPPLY = new Supply();
 
     private static Sample anySample() {
         return new Sample(SUPPLY.anyString(),
@@ -53,27 +54,21 @@ class TritonTest extends TritonTestBase {
     @Test
     final void setup_fail_A() {
         assertThrows(NullPointerException.class,
-                     () -> Triton.setup(FailingA.class, null)); //.printStackTrace();
-    }
-
-    @Test
-    final void setup_fail_B() {
-        assertThrows(NullPointerException.class,
-                     () -> Triton.setup(FailingB.class, mapping -> null)); //.printStackTrace();
+                     () -> Triton.setup(FailingA.class, null, null)); //.printStackTrace();
     }
 
     @Test
     final void setup_fail_C() {
-        Triton.setup(FailingC.class, mapping -> mapping);
+        Triton.setup(FailingC.class, FailingC::toString, FailingC::new);
         assertThrows(IllegalStateException.class,
-                     () -> Triton.setup(FailingC.class, mapping -> mapping)); //.printStackTrace();
+                     () -> Triton.setup(FailingC.class, FailingC::toString, FailingC::new)); //.printStackTrace();
     }
 
     @Test
     final void setup_fail_D() {
         Triton.toJson(anyGenericSample());
         assertThrows(IllegalStateException.class,
-                     () -> Triton.setup(Instant.class, mapping -> mapping)); //.printStackTrace();
+                     () -> Triton.setup(Instant.class, Instant::toString, Instant::parse)); //.printStackTrace();
     }
 
     @Test
@@ -105,12 +100,18 @@ class TritonTest extends TritonTestBase {
     static class FailingA {
     }
 
-    @SuppressWarnings({"EmptyClass", "WeakerAccess"})
-    static class FailingB {
-    }
-
-    @SuppressWarnings({"EmptyClass", "WeakerAccess"})
     static class FailingC {
+
+        private final String string;
+
+        FailingC(final String string) {
+            this.string = string;
+        }
+
+        @Override
+        public final String toString() {
+            return string;
+        }
     }
 
     private record Sample(String name, Instant create, UUID uuid) {

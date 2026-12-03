@@ -1,11 +1,11 @@
 package de.team33.patterns.json.triton;
 
+import de.team33.patterns.exceptional.dione.XFunction;
 import de.team33.patterns.json.charon.Json;
 import de.team33.patterns.json.triton.mapping.Mapping;
 import de.team33.patterns.json.triton.staging.Stringable;
 import de.team33.patterns.typing.proteus.Type;
 
-import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -73,14 +73,14 @@ public final class Triton {
      * <b>NOTE</b> that you can only customize the mapping of a particular type as long as it has not been
      * previously applied or customized.
      *
-     * @param type     the {@link Class} representation of the type whose {@link Mapping} is to be customized.
-     * @param operator an {@linkplain UnaryOperator operator} that customizes a {@link Mapping}.
      * @param <T>      the type whose {@link Mapping} is to be customized.
      * @throws IllegalStateException if you try to customize the mapping of a particular type
      *                               after it has already been applied or customized.
      * @see de.team33.patterns.json.triton package
      */
-    public static <T> void setup(final Class<T> type, final UnaryOperator<Mapping<T, String>> operator) {
-        Stringable.setup(type, operator);
+    public static <T> void setup(final Class<T> type,
+                                 final XFunction<T, String, ?> encoder,
+                                 final XFunction<String, T, ?> decoder) {
+        Stringable.INSTANCE.setup(type, encoder, decoder);
     }
 }

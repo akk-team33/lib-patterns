@@ -1,5 +1,6 @@
 package de.team33.patterns.json.triton;
 
+import de.team33.patterns.arbitrary.mimas.Generator;
 import de.team33.patterns.json.triton.staging.Stringable;
 import de.team33.patterns.json.triton.testing.Supply;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class StringableTest extends TritonTestBase {
 
-    private static final Supply SUPPLY = new Supply();
+    private static final Generator SUPPLY = new Supply();
 
     static Stream<Case<?>> cases() {
         return Stream.of(newCase(Instant.class, Instant.now()),
@@ -45,26 +46,26 @@ class StringableTest extends TritonTestBase {
     @ParameterizedTest
     @MethodSource("cases")
     final <T> void supports(final Case<T> given) {
-        assertTrue(Stringable.supports(given.type));
+        assertTrue(Stringable.INSTANCE.supports(given.type));
     }
 
     @ParameterizedTest
     @ValueSource(classes = {Object.class, List.class, CharSequence.class, HashMap.class})
     final <T> void supports_not(final Class<T> type) {
-        assertFalse(Stringable.supports(type));
+        assertFalse(Stringable.INSTANCE.supports(type));
     }
 
     @ParameterizedTest
     @MethodSource("cases")
     final <T> void encode(final Case<T> given) {
-        final String result = Stringable.encode(given.decoded);
+        final String result = Stringable.INSTANCE.encode(given.decoded);
         assertEquals(given.encoded, result);
     }
 
     @ParameterizedTest
     @MethodSource("cases")
     final <T> void decode(final Case<T> given) {
-        final T result = Stringable.decode(given.type, given.encoded);
+        final T result = Stringable.INSTANCE.decode(given.type, given.encoded);
         assertEquals(given.decoded, result);
     }
 

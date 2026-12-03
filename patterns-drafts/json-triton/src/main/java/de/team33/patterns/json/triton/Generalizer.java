@@ -28,7 +28,7 @@ enum Generalizer {
     ENUM(Enum.class, Generalizer::mapEnum),
     ARRAY(Class::isArray, Generalizer::mapArray),
     RECORD(Record.class, Generalizer::mapRecord),
-    STRINGABLE(Stringable::supports, Generalizer::mapStringable);
+    STRINGABLE(Stringable.INSTANCE::supports, Generalizer::mapStringable);
 
     private static final Values<Generalizer> VALUES = Values.of(Generalizer.class);
 
@@ -103,7 +103,7 @@ enum Generalizer {
     }
 
     private static Json.Value mapStringable(final Object source) {
-        return mapString(Stringable.encode(source));
+        return mapString(Stringable.INSTANCE.encode(source));
     }
 
     private static Json.Value mapString(final String source) {
