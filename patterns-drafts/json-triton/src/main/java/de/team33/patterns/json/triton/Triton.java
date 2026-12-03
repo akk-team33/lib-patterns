@@ -2,7 +2,6 @@ package de.team33.patterns.json.triton;
 
 import de.team33.patterns.exceptional.dione.XFunction;
 import de.team33.patterns.json.charon.Json;
-import de.team33.patterns.json.triton.mapping.Mapping;
 import de.team33.patterns.json.triton.staging.Stringable;
 import de.team33.patterns.typing.proteus.Type;
 
@@ -68,12 +67,12 @@ public final class Triton {
     }
 
     /**
-     * Allows to customize the {@link Mapping} of a <em>'stringable'</em> type.
+     * Allows to customize the mapping of a <em>'stringable'</em> type.
      * <p>
      * <b>NOTE</b> that you can only customize the mapping of a particular type as long as it has not been
      * previously applied or customized.
      *
-     * @param <T>      the type whose {@link Mapping} is to be customized.
+     * @param <T>      the type whose mapping is to be customized.
      * @throws IllegalStateException if you try to customize the mapping of a particular type
      *                               after it has already been applied or customized.
      * @see de.team33.patterns.json.triton package

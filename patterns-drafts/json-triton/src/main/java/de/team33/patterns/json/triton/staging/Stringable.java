@@ -26,12 +26,12 @@ public final class Stringable {
                       .thenComparing(Method::getName, String::compareToIgnoreCase)
                       .thenComparing(Method::getName, String::compareTo);
     @SuppressWarnings("rawtypes")
-    private final Map<Class, Staging> mappings = new ConcurrentHashMap<>();
+    private final Map<Class, Mapping> mappings = new ConcurrentHashMap<>();
 
     private Stringable() {
     }
 
-    private static <T> Staging<T> setup(final Class<T> type, final Staging<T> found, final Staging<T> intended) {
+    private static <T> Mapping<T> setup(final Class<T> type, final Mapping<T> found, final Mapping<T> intended) {
         if (null == found) {
             return Objects.requireNonNull(intended, "<intended> is null");
         } else {
@@ -40,9 +40,9 @@ public final class Stringable {
     }
 
     @SuppressWarnings("ReturnOfNull")
-    private static <T> Staging<T> newMapping(final Class<T> type) {
+    private static <T> Mapping<T> newMapping(final Class<T> type) {
         final XFunction<String, T, Exception> decoder = newMethod(type);
-        return (null == decoder) ? null : new Staging<>(Object::toString, decoder);
+        return (null == decoder) ? null : new Mapping<>(Object::toString, decoder);
     }
 
     private static <T> XFunction<String, T, Exception> newMethod(final Class<T> type) {
@@ -111,17 +111,17 @@ public final class Stringable {
     public final <T> void setup(final Class<T> type,
                                 final XFunction<T, String, ?> encoder,
                                 final XFunction<String, T, ?> decoder) {
-        mappings.compute(type, (key, value) -> setup(key, value, new Staging<>(encoder, decoder)));
+        mappings.compute(type, (key, value) -> setup(key, value, new Mapping<>(encoder, decoder)));
     }
 
     @SuppressWarnings("unchecked")
-    private <T> Staging<T> mapping(final Class<T> type) {
+    private <T> Mapping<T> mapping(final Class<T> type) {
         return mappings.computeIfAbsent(type, Stringable::newMapping);
     }
 
-    private record Staging<T>(XFunction<T, String, ?> encoder, XFunction<String, T, ?> decoder) {
+    private record Mapping<T>(XFunction<T, String, ?> encoder, XFunction<String, T, ?> decoder) {
 
-        Staging {
+        Mapping {
             Objects.requireNonNull(encoder, "<encoder> is null");
             Objects.requireNonNull(decoder, "<decoder> is null");
         }
