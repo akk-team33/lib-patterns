@@ -1,12 +1,12 @@
-package de.team33.patterns.json.triton;
+package de.team33.patterns.json.triton.common;
 
-final class Util {
+public final class Util {
 
     private Util() {
     }
 
     @SuppressWarnings("ReturnOfNull")
-    static String typeName(final Object obj) {
+    public static String typeName(final Object obj) {
         return (null == obj) ? null : obj.getClass().getCanonicalName();
     }
 }

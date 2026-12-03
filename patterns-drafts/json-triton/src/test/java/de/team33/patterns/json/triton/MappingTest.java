@@ -1,5 +1,6 @@
 package de.team33.patterns.json.triton;
 
+import de.team33.patterns.json.triton.mapping.Mapping;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

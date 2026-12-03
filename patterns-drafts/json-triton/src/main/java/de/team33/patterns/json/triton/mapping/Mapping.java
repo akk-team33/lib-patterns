@@ -1,8 +1,8 @@
-package de.team33.patterns.json.triton;
+package de.team33.patterns.json.triton.mapping;
 
 import de.team33.patterns.exceptional.dione.XFunction;
 
-import static de.team33.patterns.json.triton.Util.typeName;
+import static de.team33.patterns.json.triton.common.Util.typeName;
 
 /**
  * Abstracts a customizable bidirectional mapping between a source type and a target type.
@@ -21,7 +21,7 @@ public final class Mapping<S, T> {
     }
 
     @SuppressWarnings("BoundedWildcard")
-    Mapping(final XFunction<S, T, ?> forward, final XFunction<T, S, ?> backward) {
+    public Mapping(final XFunction<S, T, ?> forward, final XFunction<T, S, ?> backward) {
         this.mapping = forward;
         this.reverse = new Mapping<>(backward, this);
     }
@@ -46,12 +46,12 @@ public final class Mapping<S, T> {
         return new Mapping<>(mapping, method);
     }
 
-    final Mapping<T, S> reverse() {
+    public final Mapping<T, S> reverse() {
         return reverse;
     }
 
     @SuppressWarnings("ProhibitedExceptionThrown")
-    final T map(final S source) {
+    public final T map(final S source) {
         if (null != mapping) {
             try {
                 return mapping.apply(source);
@@ -68,7 +68,7 @@ public final class Mapping<S, T> {
                                          "    type:   %s%n").formatted(source, typeName(source)));
     }
 
-    final boolean isFeatured() {
+    public final boolean isFeatured() {
         return (null != mapping) && (null != reverse.mapping);
     }
 }

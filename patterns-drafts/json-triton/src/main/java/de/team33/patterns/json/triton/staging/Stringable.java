@@ -1,6 +1,7 @@
-package de.team33.patterns.json.triton;
+package de.team33.patterns.json.triton.staging;
 
 import de.team33.patterns.exceptional.dione.XFunction;
+import de.team33.patterns.json.triton.mapping.Mapping;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -13,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
-final class Stringable {
+public final class Stringable {
 
     @SuppressWarnings("rawtypes")
     private static final Map<Class, Mapping> MAPPINGS =
@@ -33,21 +34,21 @@ final class Stringable {
     private Stringable() {
     }
 
-    static <T> T decode(final Class<T> type, final String parameter) {
+    public static <T> T decode(final Class<T> type, final String parameter) {
         return mapping(type).reverse().map(parameter);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    static <T> String encode(final T source) {
+    public static <T> String encode(final T source) {
         return (String) mapping((Class) source.getClass()).map(source);
     }
 
-    static boolean supports(final Class<?> type) {
+    public static boolean supports(final Class<?> type) {
         return mapping(type).isFeatured();
     }
 
     @SuppressWarnings("unchecked")
-    static <T> void setup(final Class<T> type, final UnaryOperator<Mapping<T, String>> operator) {
+    public static <T> void setup(final Class<T> type, final UnaryOperator<Mapping<T, String>> operator) {
         MAPPINGS.compute(type, (key, value) -> setup(key, value, operator));
     }
 

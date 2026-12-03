@@ -1,5 +1,6 @@
 package de.team33.patterns.json.triton;
 
+import de.team33.patterns.json.triton.staging.Stringable;
 import de.team33.patterns.json.triton.testing.Supply;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
