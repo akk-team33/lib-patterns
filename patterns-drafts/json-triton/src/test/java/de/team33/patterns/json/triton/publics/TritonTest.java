@@ -66,7 +66,7 @@ class TritonTest extends TritonTestBase {
 
     @Test
     final void setup_fail_D() {
-        Triton.toJson(anyGenericSample());
+        Triton.encode(anyGenericSample());
         assertThrows(IllegalStateException.class,
                      () -> Triton.setup(Instant.class, Instant::toString, Instant::parse)); //.printStackTrace();
     }
@@ -74,7 +74,7 @@ class TritonTest extends TritonTestBase {
     @Test
     final void jsonRoundTrip() {
         final Sample origin = anySample();
-        final String stage = Triton.toJson(origin);
+        final String stage = Triton.encode(origin);
         final Sample result = Triton.toRecord(Sample.class, stage);
         assertEquals(origin, result);
     }
@@ -82,7 +82,7 @@ class TritonTest extends TritonTestBase {
     @Test
     final void jsonRoundTrip_Generic() {
         final GenericSample<GenericSample<Class<?>>> origin = anyGenericSample();
-        final String stage = Triton.toJson(origin);
+        final String stage = Triton.encode(origin);
         final GenericSample<GenericSample<Class<?>>> result = Triton.toRecord(new Type<>() {}, stage);
         assertEquals(origin, result);
     }
@@ -91,7 +91,7 @@ class TritonTest extends TritonTestBase {
     @MethodSource("options")
     final void jsonRoundTrip_withOptions(final List<RenderOption> options) {
         final GenericSample<GenericSample<Class<?>>> origin = anyGenericSample();
-        final String stage = Triton.toJson(origin, options.toArray(RenderOption[]::new));
+        final String stage = Triton.encode(origin, options.toArray(RenderOption[]::new));
         final GenericSample<GenericSample<Class<?>>> result = Triton.toRecord(new Type<>() {}, stage);
         assertEquals(origin, result);
     }

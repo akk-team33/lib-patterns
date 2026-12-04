@@ -2,6 +2,10 @@ package de.team33.patterns.json.triton;
 
 import de.team33.patterns.json.charon.Json;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 /**
  * Defines options for JSON rendering.
  */
@@ -32,6 +36,10 @@ public enum RenderOption {
 
     RenderOption(final Json.Option jsonOption) {
         this.jsonOption = jsonOption;
+    }
+
+    static Set<Json.Option> jsonOptions(final RenderOption[] options) {
+        return Stream.of(options).map(RenderOption::jsonOption).collect(Collectors.toUnmodifiableSet());
     }
 
     Json.Option jsonOption() {

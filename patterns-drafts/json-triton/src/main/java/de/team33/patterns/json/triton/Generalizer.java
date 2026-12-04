@@ -3,7 +3,7 @@ package de.team33.patterns.json.triton;
 import de.team33.patterns.collection.mneme.FinalEntry;
 import de.team33.patterns.enums.pan.Values;
 import de.team33.patterns.json.charon.Json;
-import de.team33.patterns.json.triton.staging.Stringable;
+import de.team33.patterns.json.triton.mapping.Stringable;
 import de.team33.patterns.records.metis.Metis;
 
 import java.lang.reflect.Array;

@@ -2,11 +2,10 @@ package de.team33.patterns.json.triton;
 
 import de.team33.patterns.exceptional.dione.XFunction;
 import de.team33.patterns.json.charon.Json;
-import de.team33.patterns.json.triton.staging.Stringable;
+import de.team33.patterns.json.triton.mapping.Stringable;
 import de.team33.patterns.typing.proteus.Type;
 
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import java.util.Set;
 
 /**
  * A utility to convert between {@linkplain Record Records} and JSON-formatted {@linkplain String Strings}.
@@ -21,25 +20,15 @@ public final class Triton {
     }
 
     /**
-     * Returns a JSON-formatted {@link String} representation of the given <em>source</em>.
-     *
-     * @see de.team33.patterns.json.triton package
-     */
-    public static String toJson(final Record source) {
-        return toJson(source, EMPTY_OPTIONS);
-    }
-
-    /**
      * Returns a JSON-formatted {@link String} representation of the given <em>source</em>
      * using given rendering <em>options</em>.
      *
      * @see RenderOption
      * @see de.team33.patterns.json.triton package
      */
-    @SuppressWarnings("OverloadedVarargsMethod")
-    public static String toJson(final Record source, final RenderOption... options) {
+    public static String encode(final Record source, final RenderOption... options) {
+        final Set<Json.Option> jsonOptions = RenderOption.jsonOptions(options);
         final Json.Value value = Generalizer.map(source);
-        final var jsonOptions = Stream.of(options).map(RenderOption::jsonOption).collect(Collectors.toSet());
         return Json.render(value, jsonOptions);
     }
 

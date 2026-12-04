@@ -1,4 +1,4 @@
-package de.team33.patterns.json.triton.staging;
+package de.team33.patterns.json.triton.mapping;
 
 import de.team33.patterns.exceptional.dione.XFunction;
 
@@ -25,10 +25,12 @@ public final class Stringable {
             Comparator.comparing(Stringable::methodPrmtrClass, CLASS_ORDER)
                       .thenComparing(Method::getName, String::compareToIgnoreCase)
                       .thenComparing(Method::getName, String::compareTo);
+
     @SuppressWarnings("rawtypes")
-    private final Map<Class, Mapping> mappings = new ConcurrentHashMap<>();
+    private final Map<Class, Mapping> mappings;
 
     private Stringable() {
+        this.mappings = new ConcurrentHashMap<>();
     }
 
     private static <T> Mapping<T> setup(final Class<T> type, final Mapping<T> found, final Mapping<T> intended) {
