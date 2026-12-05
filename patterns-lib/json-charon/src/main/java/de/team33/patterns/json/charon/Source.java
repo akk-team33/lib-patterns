@@ -1,6 +1,8 @@
 package de.team33.patterns.json.charon;
 
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 class Source {
 
@@ -49,6 +51,12 @@ class Source {
 
     final char peek() {
         return failIfEOT().text.charAt(index);
+    }
+
+    @SuppressWarnings("ReturnOfNull")
+    final String peek(final Pattern pattern) {
+        final Matcher matcher = pattern.matcher(text.substring(index));
+        return matcher.lookingAt() ? matcher.group() : null;
     }
 
     /**

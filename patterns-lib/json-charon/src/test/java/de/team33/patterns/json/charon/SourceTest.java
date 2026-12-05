@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -73,6 +74,18 @@ class SourceTest {
             assertNull(given.expected());
         }
         assertEquals(given.index, source.index());
+    }
+
+    @Test
+    final void peek_Pattern() {
+        final Pattern pattern = Pattern.compile("[a-fA-F0-9]{4}");
+        final Source source = new Source("---01fe--A1b2---");
+        assertNull(source.peek(pattern));
+        assertEquals("01fe", source.skip(3).peek(pattern));
+        assertEquals("A1b2", source.skip(6).peek(pattern));
+        assertNull(source.skip(1).peek(pattern));
+        assertNull(source.skip(6).peek(pattern));
+        assertThrows(IndexOutOfBoundsException.class, () -> source.skip(1).peek(pattern));
     }
 
     @ParameterizedTest

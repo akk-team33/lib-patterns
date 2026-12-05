@@ -108,6 +108,8 @@ Java 17 or later
 
 ### 2.14.0-SNAPSHOT
 
+* Module json-charon:
+  * Added support for UTF16 character sequences ("\uXXXX")
 * Drafts:
   * Added module json-triton
 

@@ -13,24 +13,22 @@ class StringLiteralTest {
 
     private static final Supply SUPPLY = new Supply();
 
-    static Stream<ParseCase> parseCases() {
-        return Stream.of(new ParseCase("", null),
-                         new ParseCase(SUPPLY.anyString(), null),
-                         new ParseCase("\"\"", ""),
-                         new ParseCase("\"\\\"\\\"\"", "\"\""),
-                         new ParseCase("\"\\\"\\\\\\\"\\\\\\\"\\\"\"", "\"\\\"\\\"\""),
-                         new ParseCase("\"this\\tcontains\\nseveral\\rescape\\fsequences\"",
+    static Stream<Case> parseCases() {
+        return Stream.of(new Case("", null),
+                         new Case(SUPPLY.anyString(), null),
+                         new Case("\"\"", ""),
+                         new Case("\"\\\"\\\"\"", "\"\""),
+                         new Case("\"\\\"\\\\\\\"\\\\\\\"\\\"\"", "\"\\\"\\\"\""),
+                         new Case("\"this\\tcontains\\nseveral\\rescape\\fsequences\"",
                                        "this\tcontains\nseveral\rescape\fsequences"),
-                         parseCase(SUPPLY.anyString()));
+                         new Case("\"--\\u0040\\u00AE\\u00bf\\u1234--\"", "--@®¿ሴ--", "\"--@®¿ሴ--\""),
+                         new Case("\"--\\u40--\"", null),
+                         new Case("\"--\\v0040--\"", null),
+                         new Case(SUPPLY.anyString()));
     }
 
-    private static ParseCase parseCase(final String expected) {
-        return new ParseCase("\"%s\"".formatted(expected), expected);
-    }
-
-    static Stream<RenderCase> renderCases() {
-        return parseCases().filter(parseCase -> null != parseCase.expected)
-                           .map(parseCase -> new RenderCase(parseCase.expected, parseCase.text));
+    static Stream<Case> renderCases() {
+        return parseCases().filter(parseCase -> null != parseCase.plain);
     }
 
     @Test
@@ -41,31 +39,37 @@ class StringLiteralTest {
 
     @ParameterizedTest
     @MethodSource("renderCases")
-    final void render(final RenderCase given) {
-        final var result = StringLiteral.render(given.text);
-        assertEquals(given.expected, result);
+    final void render(final Case given) {
+        final var result = StringLiteral.render(given.plain);
+        assertEquals(given.rendered, result);
     }
 
     @ParameterizedTest
     @MethodSource("parseCases")
-    final void parse(final ParseCase given) {
+    final void parse(final Case given) {
         try {
             final String result = StringLiteral.parse(given.source());
-            assertNotNull(given.expected);
-            assertEquals(given.expected, result);
+            assertNotNull(given.plain);
+            assertEquals(given.plain, result);
         } catch (final IllegalArgumentException e) {
-            assertNull(given.expected);
+            // e.printStackTrace();
+            assertNull(given.plain);
             // -> as expected
         }
     }
 
-    record RenderCase(String text, String expected) {
-    }
+    record Case(String quoted, String plain, String rendered) {
 
-    record ParseCase(String text, String expected) {
+        Case(final String quoted, final String plain) {
+            this(quoted, plain, quoted);
+        }
+
+        Case(final String plain) {
+            this("\"" + plain + "\"", plain);
+        }
 
         final Source source() {
-            return new Source(text);
+            return new Source(quoted);
         }
     }
 }

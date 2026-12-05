@@ -3,8 +3,11 @@ package de.team33.patterns.json.charon;
 import de.team33.patterns.enums.pan.Values;
 
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 final class StringLiteral {
+
+    private static final Pattern UTF16_SEQUENCE = Pattern.compile("[a-fA-F0-9]{4}");
 
     private StringLiteral() {
     }
@@ -28,11 +31,22 @@ final class StringLiteral {
         while (next != '"') {
             source.skip();
             if ('\\' == next) {
-                final char symbol = source.failIfEOT().peek();
-                final char plain = mappingSymbol(symbol).map(EscapeMapping::plain)
-                                                        .orElseThrow(() -> parseException(source.index() - 1, symbol));
-                source.skip();
-                body.append(plain);
+                final char symbol = source.peek();
+                if ('u' == symbol) {
+                    source.skip();
+                    final String hex = Optional.ofNullable(source.peek(UTF16_SEQUENCE))
+                                               .orElseThrow(() -> new IllegalArgumentException(
+                                                       "Expected an utf-16 sequence"));
+                    source.skip(hex.length());
+                    @SuppressWarnings("NumericCastThatLosesPrecision")
+                    final char plain = (char) Integer.parseInt(hex, 16);
+                    body.append(plain);
+                } else {
+                    final char plain = mappingSymbol(symbol).map(EscapeMapping::plain)
+                                                            .orElseThrow(() -> parseException(source.index() - 1, symbol));
+                    source.skip();
+                    body.append(plain);
+                }
             } else {
                 body.append(next);
             }
