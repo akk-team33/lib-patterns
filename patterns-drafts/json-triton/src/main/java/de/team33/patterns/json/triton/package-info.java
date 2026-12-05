@@ -36,7 +36,7 @@
  * initialization method.
  * <p>
  * But there's a solution for these cases too: you can set up support for virtually any type using
- * {@link Triton#setup(Class, java.util.function.UnaryOperator)}.
+ * {@link Triton#setup(Class, XFunction, XFunction)}.
  *
  * @see Triton
  * @see <a href="https://de.wikipedia.org/wiki/Triton_(Mond)" target="_blank">Triton (Mond)</a>
@@ -44,3 +44,4 @@
  */
 package de.team33.patterns.json.triton;
 
+import de.team33.patterns.exceptional.dione.XFunction;

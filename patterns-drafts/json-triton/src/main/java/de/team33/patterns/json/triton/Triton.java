@@ -2,6 +2,7 @@ package de.team33.patterns.json.triton;
 
 import de.team33.patterns.exceptional.dione.XFunction;
 import de.team33.patterns.json.charon.Json;
+import de.team33.patterns.json.triton.mapping.Mapping;
 import de.team33.patterns.json.triton.mapping.Stringable;
 import de.team33.patterns.typing.proteus.Type;
 
@@ -14,8 +15,6 @@ import java.util.Set;
  */
 public final class Triton {
 
-    private static final RenderOption[] EMPTY_OPTIONS = {};
-
     private Triton() {
     }
 
@@ -26,9 +25,10 @@ public final class Triton {
      * @see RenderOption
      * @see de.team33.patterns.json.triton package
      */
-    public static String encode(final Record source, final RenderOption... options) {
+    public static <R extends Record> String encode(final Type<R> type, final R source, final RenderOption... options) {
         final Set<Json.Option> jsonOptions = RenderOption.jsonOptions(options);
-        final Json.Value value = Generalizer.map(source);
+        //final Json.Value value = Generalizer.map(source);
+        final Json.Value value = Mapping.encode(type, source);
         return Json.render(value, jsonOptions);
     }
 
