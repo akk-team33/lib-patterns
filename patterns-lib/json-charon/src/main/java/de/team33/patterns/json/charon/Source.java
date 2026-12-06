@@ -1,6 +1,8 @@
 package de.team33.patterns.json.charon;
 
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -53,10 +55,9 @@ class Source {
         return failIfEOT().text.charAt(index);
     }
 
-    @SuppressWarnings("ReturnOfNull")
-    final String peek(final Pattern pattern) {
+    final Optional<String> peek(final Pattern pattern) {
         final Matcher matcher = pattern.matcher(text.substring(index));
-        return matcher.lookingAt() ? matcher.group() : null;
+        return Optional.ofNullable(matcher.lookingAt() ? matcher.group() : null);
     }
 
     /**
@@ -108,6 +109,18 @@ class Source {
 
     private Source fork() {
         return new Source(text, index);
+    }
+
+    final Supplier<IllegalArgumentException> failing(final String expectation) {
+        return () -> new IllegalArgumentException(("%s - but was ...%n%n" +
+                                                   "    found: %s%n" +
+                                                   "    index: %d%n").formatted(expectation, subtext(), index));
+    }
+
+    @SuppressWarnings("MagicNumber")
+    private String subtext() {
+        final String subtext = text.substring(index, Integer.min(text.length(), index + 17));
+        return subtext.length() < 17 ? subtext : subtext.substring(0, 12) + " ...";
     }
 
     @FunctionalInterface

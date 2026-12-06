@@ -6,15 +6,10 @@ import de.team33.patterns.streamable.galatea.Buffer;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 final class Parser {
 
     private static final String LIMIT_CHARS = ",}]";
-    private static final Pattern NUMBER =
-            Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
-    private static final Pattern NULL = Pattern.compile("null");
-    private static final Pattern BOOLEAN = Pattern.compile("true|false");
     private static final char COMMA = ',';
     private static final char COLON = ':';
 
@@ -121,31 +116,24 @@ final class Parser {
 
     @SuppressWarnings("SameReturnValue")
     private Json.Value parseNull() {
-        final String candidate = source.peekUntil(Parser::isLimitChar);
-        if (NULL.matcher(candidate).matches()) {
-            source.skip(candidate.length());
-            return Json.NULL;
-        }
-        throw new IllegalArgumentException(
-                "expected null - but was %s".formatted(candidate));
+        final String candidate = source.peek(Patterns.NULL)
+                                       .orElseThrow(source.failing("expected null"));
+        source.skip(candidate.length());
+        return Json.NULL;
     }
 
     private Json.Value parseBoolean() {
-        final String candidate = source.peekUntil(Parser::isLimitChar);
-        if (BOOLEAN.matcher(candidate).matches()) {
-            source.skip(candidate.length());
-            return Json.value("true".equals(candidate));
-        }
-        throw new IllegalArgumentException("expected one of {true, false} - but was %s".formatted(candidate));
+        final String candidate = source.peek(Patterns.BOOLEAN)
+                                       .orElseThrow(source.failing("expected one of {true, false}"));
+        source.skip(candidate.length());
+        return Json.value("true".equals(candidate));
     }
 
     private Json.Value parseNumber() {
-        final String candidate = source.peekUntil(Parser::isLimitChar);
-        if (NUMBER.matcher(candidate).matches()) {
-            final BigDecimal number = new BigDecimal(candidate);
-            source.skip(candidate.length());
-            return Json.value(number);
-        }
-        throw new IllegalArgumentException("expected Json number - but was %s".formatted(candidate));
+        final String candidate = source.peek(Patterns.NUMBER)
+                                       .orElseThrow(source.failing("expected Json number"));
+        final BigDecimal number = new BigDecimal(candidate);
+        source.skip(candidate.length());
+        return Json.value(number);
     }
 }

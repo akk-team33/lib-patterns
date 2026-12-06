@@ -80,11 +80,11 @@ class SourceTest {
     final void peek_Pattern() {
         final Pattern pattern = Pattern.compile("[a-fA-F0-9]{4}");
         final Source source = new Source("---01fe--A1b2---");
-        assertNull(source.peek(pattern));
-        assertEquals("01fe", source.skip(3).peek(pattern));
-        assertEquals("A1b2", source.skip(6).peek(pattern));
-        assertNull(source.skip(1).peek(pattern));
-        assertNull(source.skip(6).peek(pattern));
+        assertNull(source.peek(pattern).orElse(null));
+        assertEquals("01fe", source.skip(3).peek(pattern).orElse(null));
+        assertEquals("A1b2", source.skip(6).peek(pattern).orElse(null));
+        assertNull(source.skip(1).peek(pattern).orElse(null));
+        assertNull(source.skip(6).peek(pattern).orElse(null));
         assertThrows(IndexOutOfBoundsException.class, () -> source.skip(1).peek(pattern));
     }
 

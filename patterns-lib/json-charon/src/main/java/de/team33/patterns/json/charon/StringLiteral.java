@@ -34,9 +34,8 @@ final class StringLiteral {
                 final char symbol = source.peek();
                 if ('u' == symbol) {
                     source.skip();
-                    final String hex = Optional.ofNullable(source.peek(UTF16_SEQUENCE))
-                                               .orElseThrow(() -> new IllegalArgumentException(
-                                                       "Expected an utf-16 sequence"));
+                    final String hex = source.peek(UTF16_SEQUENCE)
+                                             .orElseThrow(source.failing("Expected an utf-16 sequence"));
                     source.skip(hex.length());
                     @SuppressWarnings("NumericCastThatLosesPrecision")
                     final char plain = (char) Integer.parseInt(hex, 16);
