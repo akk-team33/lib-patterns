@@ -34,11 +34,9 @@ final class StringLiteral {
                 final char symbol = source.peek();
                 if ('u' == symbol) {
                     source.skip();
-                    final String hex = source.peek(UTF16_SEQUENCE)
-                                             .orElseThrow(source.failing("Expected an utf-16 sequence"));
-                    source.skip(hex.length());
-                    @SuppressWarnings("NumericCastThatLosesPrecision")
-                    final char plain = (char) Integer.parseInt(hex, 16);
+                    final String hex = source.read(UTF16_SEQUENCE)
+                                             .orElseThrow(source.fail("Expected an utf-16 sequence"));
+                    final char plain = (char) Short.parseShort(hex, 16);
                     body.append(plain);
                 } else {
                     final char plain = mappingSymbol(symbol).map(EscapeMapping::plain)

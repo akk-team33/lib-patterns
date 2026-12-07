@@ -116,24 +116,20 @@ final class Parser {
 
     @SuppressWarnings("SameReturnValue")
     private Json.Value parseNull() {
-        final String candidate = source.peek(Patterns.NULL)
-                                       .orElseThrow(source.failing("expected null"));
-        source.skip(candidate.length());
+        source.read(Patterns.NULL)
+              .orElseThrow(source.fail("expected null"));
         return Json.NULL;
     }
 
     private Json.Value parseBoolean() {
-        final String candidate = source.peek(Patterns.BOOLEAN)
-                                       .orElseThrow(source.failing("expected one of {true, false}"));
-        source.skip(candidate.length());
+        final String candidate = source.read(Patterns.BOOLEAN)
+                                       .orElseThrow(source.fail("expected one of {true, false}"));
         return Json.value("true".equals(candidate));
     }
 
     private Json.Value parseNumber() {
-        final String candidate = source.peek(Patterns.NUMBER)
-                                       .orElseThrow(source.failing("expected Json number"));
-        final BigDecimal number = new BigDecimal(candidate);
-        source.skip(candidate.length());
-        return Json.value(number);
+        final String candidate = source.read(Patterns.NUMBER)
+                                       .orElseThrow(source.fail("expected Json number"));
+        return Json.value(new BigDecimal(candidate));
     }
 }

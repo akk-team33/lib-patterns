@@ -77,15 +77,15 @@ class SourceTest {
     }
 
     @Test
-    final void peek_Pattern() {
+    final void read_Pattern() {
         final Pattern pattern = Pattern.compile("[a-fA-F0-9]{4}");
-        final Source source = new Source("---01fe--A1b2---");
-        assertNull(source.peek(pattern).orElse(null));
-        assertEquals("01fe", source.skip(3).peek(pattern).orElse(null));
-        assertEquals("A1b2", source.skip(6).peek(pattern).orElse(null));
-        assertNull(source.skip(1).peek(pattern).orElse(null));
-        assertNull(source.skip(6).peek(pattern).orElse(null));
-        assertThrows(IndexOutOfBoundsException.class, () -> source.skip(1).peek(pattern));
+        final Source source = new Source("---01fe--A1b2C3e---");
+        assertNull(source.read(pattern).orElse(null));
+        assertEquals("01fe", source.skip(3).read(pattern).orElse(null));
+        assertEquals("A1b2", source.skip(2).read(pattern).orElse(null));
+        assertNull(source.read(pattern).orElse(null));
+        assertNull(source.skip(6).read(pattern).orElse(null));
+        assertThrows(IllegalArgumentException.class, () -> source.skip(1));
     }
 
     @ParameterizedTest
@@ -93,8 +93,12 @@ class SourceTest {
     final void skip(final PeekCase given) {
         final Source source = given.source();
         final int expected = given.index + 1;
-        source.skip();
-        assertEquals(expected, source.index());
+        try {
+            source.skip();
+            assertEquals(expected, source.index());
+        } catch (final IllegalArgumentException e) {
+            assertEquals(given.index, given.text.length());
+        }
     }
 
     @Test

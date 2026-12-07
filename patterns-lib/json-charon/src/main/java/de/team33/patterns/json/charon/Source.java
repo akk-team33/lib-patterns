@@ -34,30 +34,36 @@ class Source {
     @SuppressWarnings("UnusedReturnValue")
     final Source failIfMore() {
         if (hasMore()) {
-            throw new IllegalArgumentException(
-                    "expected end of source text at index %d".formatted(index));
+            throw fail("expected end of source text").get();
+        } else {
+            return this;
         }
-        return this;
     }
 
     /**
      * Returns <em>this</em> {@link Source}.
      */
     final Source failIfEOT() {
-        if (!hasMore()) {
-            throw new IllegalArgumentException(
-                    "unexpected end of source text at index %d".formatted(index));
+        if (hasMore()) {
+            return this;
+        } else {
+            throw new IllegalArgumentException("reached end of source text at index %d".formatted(index));
         }
-        return this;
     }
 
     final char peek() {
         return failIfEOT().text.charAt(index);
     }
 
-    final Optional<String> peek(final Pattern pattern) {
+    final Optional<String> read(final Pattern pattern) {
         final Matcher matcher = pattern.matcher(text.substring(index));
-        return Optional.ofNullable(matcher.lookingAt() ? matcher.group() : null);
+        if (matcher.lookingAt()) {
+            final String result = matcher.group();
+            index += result.length();
+            return Optional.of(result);
+        } else {
+            return Optional.empty();
+        }
     }
 
     /**
@@ -71,7 +77,12 @@ class Source {
      * Returns <em>this</em> {@link Source}.
      */
     final Source skip(final int offset) {
-        index += offset;
+        final int next = index + offset;
+        if ((0 <= next) && (next <= text.length())) {
+            index = next;
+        } else {
+            throw new IllegalArgumentException("reached end of source text at index %d".formatted(index));
+        }
         return this;
     }
 
@@ -111,7 +122,7 @@ class Source {
         return new Source(text, index);
     }
 
-    final Supplier<IllegalArgumentException> failing(final String expectation) {
+    final Supplier<IllegalArgumentException> fail(final String expectation) {
         return () -> new IllegalArgumentException(("%s - but was ...%n%n" +
                                                    "    found: %s%n" +
                                                    "    index: %d%n").formatted(expectation, subtext(), index));
