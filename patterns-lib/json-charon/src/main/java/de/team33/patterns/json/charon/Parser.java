@@ -9,7 +9,6 @@ import java.util.Map;
 
 final class Parser {
 
-    private static final String LIMIT_CHARS = ",}]";
     private static final char COMMA = ',';
     private static final char COLON = ':';
 
@@ -19,12 +18,8 @@ final class Parser {
         this.source = new Source(source);
     }
 
-    private static boolean isLimitChar(final char c) {
-        return Character.isWhitespace(c) || (0 <= LIMIT_CHARS.indexOf(c));
-    }
-
     Json.Value parse() {
-        source.skipWhitespace();
+        source.read(Patterns.WHITESPACE);
         final Json.Value result = parseValue();
         source.failIfMore();
         return result;
@@ -32,7 +27,7 @@ final class Parser {
 
     private Json.Value parseValue() {
         final Json.Value result = parseValue(source.peek());
-        source.skipWhitespace();
+        source.read(Patterns.WHITESPACE);
         return result;
     }
 
@@ -49,7 +44,7 @@ final class Parser {
 
     private Json.Value parseObject() {
         source.expect('{')
-              .skipWhitespace();
+              .read(Patterns.WHITESPACE);
         final Map<String, Json.Value> stage = new LinkedHashMap<>();
         if (source.hasMore() && '}' == source.peek()) {
             source.skip();
@@ -67,7 +62,7 @@ final class Parser {
             next = source.peek();
             if (COMMA == next) {
                 source.skip()
-                      .skipWhitespace();
+                      .read(Patterns.WHITESPACE);
             }
         }
     }
@@ -77,7 +72,7 @@ final class Parser {
         if (next.isString()) {
             final String name = next.asString();
             source.expect(COLON)
-                  .skipWhitespace();
+                  .read(Patterns.WHITESPACE);
             final Json.Value value = parseValue();
             stage.put(name, value);
         } else {
@@ -87,7 +82,7 @@ final class Parser {
     }
 
     private Json.Value parseArray() {
-        source.expect('[').skipWhitespace();
+        source.expect('[').read(Patterns.WHITESPACE);
         final Buffer<Json.Value> buffer = Buffer.empty();
         if (source.hasMore() && ']' == source.peek()) {
             source.skip();
@@ -105,7 +100,7 @@ final class Parser {
             next = source.peek();
             if (COMMA == next) {
                 source.skip()
-                      .skipWhitespace();
+                      .read(Patterns.WHITESPACE);
             }
         }
     }

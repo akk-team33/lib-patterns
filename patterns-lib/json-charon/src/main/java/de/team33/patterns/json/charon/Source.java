@@ -99,17 +99,6 @@ class Source {
         }
     }
 
-    /**
-     * Returns <em>this</em> {@link Source}.
-     */
-    @SuppressWarnings("UnusedReturnValue")
-    final Source skipWhitespace() {
-        while (hasMore() && Character.isWhitespace(peek())) {
-            skip();
-        }
-        return this;
-    }
-
     final String peekUntil(final CharPredicate predicate) {
         final Source fork = fork();
         while (fork.hasMore() && !predicate.test(fork.peek())) {

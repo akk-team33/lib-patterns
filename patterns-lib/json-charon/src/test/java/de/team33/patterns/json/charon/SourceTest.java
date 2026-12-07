@@ -143,7 +143,7 @@ class SourceTest {
         final String text = head + SUPPLY.anyString(10, " \n\r\t");
         final Source source = new Source(text).skip(index);
 
-        source.skipWhitespace();
+        source.read(Patterns.WHITESPACE);
         assertEquals(index + 10, source.index());
     }
 
@@ -154,7 +154,7 @@ class SourceTest {
         final int index = SUPPLY.anyInt(text.length() + 1);
         final Source source = new Source(text).skip(index);
 
-        source.skipWhitespace();
+        source.read(Patterns.WHITESPACE);
         assertEquals(index, source.index());
     }
 
