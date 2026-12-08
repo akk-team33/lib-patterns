@@ -85,7 +85,7 @@ class SourceTest {
         assertEquals("A1b2", source.skip(2).read(pattern).orElse(null));
         assertNull(source.read(pattern).orElse(null));
         assertNull(source.skip(6).read(pattern).orElse(null));
-        assertThrows(IllegalArgumentException.class, () -> source.skip(1));
+        assertThrows(IndexOutOfBoundsException.class, () -> source.skip(1));
     }
 
     @ParameterizedTest
@@ -96,7 +96,7 @@ class SourceTest {
         try {
             source.skip();
             assertEquals(expected, source.index());
-        } catch (final IllegalArgumentException e) {
+        } catch (final IndexOutOfBoundsException e) {
             assertEquals(given.index, given.text.length());
         }
     }
@@ -156,21 +156,6 @@ class SourceTest {
 
         source.read(Patterns.WHITESPACE);
         assertEquals(index, source.index());
-    }
-
-    @Test
-    final void peakUntil() {
-        final String head = SUPPLY.anyString(SUPPLY.anyInt(8), "abcdefg");
-        final String tail = SUPPLY.anyString(SUPPLY.anyInt(8), "abcdefg");
-        final String text = head + ' ' + tail;
-        final Source source = new Source(text);
-
-        assertEquals(head, source.peekUntil(c -> c == ' '));
-        source.skip(head.length())
-              .expect(' ');
-        assertEquals(tail, source.peekUntil(c -> c == ' '));
-        source.skip(tail.length());
-        assertFalse(source.hasMore());
     }
 
     @FunctionalInterface

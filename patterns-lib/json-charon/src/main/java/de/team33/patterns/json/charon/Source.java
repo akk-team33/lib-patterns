@@ -1,31 +1,27 @@
 package de.team33.patterns.json.charon;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 class Source {
 
-    private final String text;
-    private int index;
+    private final Cursor cursor;
 
     Source(final String text) {
-        this(text, 0);
+        this(new Cursor(text));
     }
 
-    private Source(final String text, final int index) {
-        this.text = Objects.requireNonNull(text);
-        this.index = index;
+    private Source(final Cursor cursor) {
+        this.cursor = cursor;
     }
 
     final int index() {
-        return index;
+        return cursor.index();
     }
 
     final boolean hasMore() {
-        return index < text.length();
+        return cursor.hasNext();
     }
 
     /**
@@ -47,23 +43,18 @@ class Source {
         if (hasMore()) {
             return this;
         } else {
-            throw new IllegalArgumentException("reached end of source text at index %d".formatted(index));
+            throw new IllegalArgumentException("reached end of source text at index %d".formatted(cursor.index()));
         }
     }
 
     final char peek() {
-        return failIfEOT().text.charAt(index);
+        failIfEOT();
+        return cursor.peek(Patterns.ANY_CHAR).orElseThrow()
+                     .charAt(0);
     }
 
     final Optional<String> read(final Pattern pattern) {
-        final Matcher matcher = pattern.matcher(text.substring(index));
-        if (matcher.lookingAt()) {
-            final String result = matcher.group();
-            index += result.length();
-            return Optional.of(result);
-        } else {
-            return Optional.empty();
-        }
+        return cursor.next(pattern);
     }
 
     /**
@@ -77,12 +68,7 @@ class Source {
      * Returns <em>this</em> {@link Source}.
      */
     final Source skip(final int offset) {
-        final int next = index + offset;
-        if ((0 <= next) && (next <= text.length())) {
-            index = next;
-        } else {
-            throw new IllegalArgumentException("reached end of source text at index %d".formatted(index));
-        }
+        cursor.skip(offset);
         return this;
     }
 
@@ -90,42 +76,24 @@ class Source {
      * Returns <em>this</em> {@link Source}.
      */
     final Source expect(final char expected) {
-        final char c = failIfEOT().peek();
+        final char c = peek();
         if (expected == c) {
             return skip();
         } else {
             throw new IllegalArgumentException(
-                    "expected '%c' - but was '%c' at index %d".formatted(expected, c, index));
+                    "expected '%c' - but was '%c' at index %d".formatted(expected, c, cursor.index()));
         }
-    }
-
-    final String peekUntil(final CharPredicate predicate) {
-        final Source fork = fork();
-        while (fork.hasMore() && !predicate.test(fork.peek())) {
-            fork.skip();
-        }
-        return text.substring(index, fork.index);
-    }
-
-    private Source fork() {
-        return new Source(text, index);
     }
 
     final Supplier<IllegalArgumentException> fail(final String expectation) {
         return () -> new IllegalArgumentException(("%s - but was ...%n%n" +
                                                    "    found: %s%n" +
-                                                   "    index: %d%n").formatted(expectation, subtext(), index));
+                                                   "    index: %d%n").formatted(expectation, subtext(), cursor.index()));
     }
 
     @SuppressWarnings("MagicNumber")
     private String subtext() {
-        final String subtext = text.substring(index, Integer.min(text.length(), index + 17));
+        final String subtext = cursor.tail();
         return subtext.length() < 17 ? subtext : subtext.substring(0, 12) + " ...";
-    }
-
-    @FunctionalInterface
-    interface CharPredicate {
-
-        boolean test(char c);
     }
 }
