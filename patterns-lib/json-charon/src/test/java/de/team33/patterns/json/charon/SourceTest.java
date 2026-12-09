@@ -36,13 +36,6 @@ class SourceTest {
 
     @ParameterizedTest
     @MethodSource("anyMoreCases")
-    final void hasMore(final AnyMoreCase given) {
-        final boolean result = given.source().hasMore();
-        assertEquals(given.expected, result);
-    }
-
-    @ParameterizedTest
-    @MethodSource("anyMoreCases")
     final void failIfMore(final AnyMoreCase given) {
         try {
             given.source().failIfMore();
@@ -73,7 +66,7 @@ class SourceTest {
         } catch (final IllegalArgumentException e) {
             assertNull(given.expected());
         }
-        assertEquals(given.index, source.index());
+        assertEquals(given.index, source.cursor().index());
     }
 
     @Test
@@ -95,7 +88,7 @@ class SourceTest {
         final int expected = given.index + 1;
         try {
             source.skip();
-            assertEquals(expected, source.index());
+            assertEquals(expected, source.cursor().index());
         } catch (final IndexOutOfBoundsException e) {
             assertEquals(given.index, given.text.length());
         }
@@ -110,7 +103,7 @@ class SourceTest {
 
         try {
             source.expect(sample);
-            fail("expected to fail - but index was %d -> %d".formatted(index, source.index()));
+            fail("expected to fail - but index was %d -> %d".formatted(index, source.cursor().index()));
         } catch (final IllegalArgumentException e) {
             // as expected
         }
@@ -124,7 +117,7 @@ class SourceTest {
         final char sample = text.charAt(index);
 
         source.expect(sample);
-        assertEquals(index + 1, source.index());
+        assertEquals(index + 1, source.cursor().index());
     }
 
     @RepeatedTest(5)
@@ -144,7 +137,7 @@ class SourceTest {
         final Source source = new Source(text).skip(index);
 
         source.read(Patterns.WHITESPACE);
-        assertEquals(index + 10, source.index());
+        assertEquals(index + 10, source.cursor().index());
     }
 
     @Test
@@ -155,7 +148,7 @@ class SourceTest {
         final Source source = new Source(text).skip(index);
 
         source.read(Patterns.WHITESPACE);
-        assertEquals(index, source.index());
+        assertEquals(index, source.cursor().index());
     }
 
     @FunctionalInterface

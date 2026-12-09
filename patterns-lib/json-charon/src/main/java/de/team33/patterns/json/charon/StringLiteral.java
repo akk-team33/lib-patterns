@@ -40,7 +40,7 @@ final class StringLiteral {
                     body.append(plain);
                 } else {
                     final char plain = mappingSymbol(symbol).map(EscapeMapping::plain)
-                                                            .orElseThrow(() -> parseException(source.index() - 1, symbol));
+                                                            .orElseThrow(() -> parseException(source.cursor(), symbol));
                     source.skip();
                     body.append(plain);
                 }
@@ -53,9 +53,9 @@ final class StringLiteral {
         return body.toString();
     }
 
-    private static IllegalArgumentException parseException(final int index, final char symbol) {
+    private static IllegalArgumentException parseException(final Cursor cursor, final char symbol) {
         return new IllegalArgumentException(
-                "unexpected escape sequence: '\\%c' at index %d".formatted(symbol, index));
+                "unexpected escape sequence: '\\%c' at index %d".formatted(symbol, cursor.index() - 1));
     }
 
     private static Optional<EscapeMapping> mappingSymbol(final char symbol) {

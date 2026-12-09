@@ -11,6 +11,7 @@ final class Parser {
 
     private static final char COMMA = ',';
     private static final char COLON = ':';
+    private static final String MISSING_VALUE = "expected one of {null, Boolean, Number, String, Array, Object}";
 
     private final Source source;
 
@@ -26,7 +27,11 @@ final class Parser {
     }
 
     private Json.Value parseValue() {
-        final Json.Value result = parseValue(source.peek());
+        final char next = source.cursor()
+                                .peek(Patterns.START_VALUE)
+                                .orElseThrow(source.fail(MISSING_VALUE))
+                                .charAt(0);
+        final Json.Value result = parseValue(next);
         source.read(Patterns.WHITESPACE);
         return result;
     }
@@ -46,7 +51,7 @@ final class Parser {
         source.expect('{')
               .read(Patterns.WHITESPACE);
         final Map<String, Json.Value> stage = new LinkedHashMap<>();
-        if (source.hasMore() && '}' == source.peek()) {
+        if (source.cursor().hasNext() && '}' == source.peek()) {
             source.skip();
         } else {
             parseObjectBody(stage);
@@ -56,7 +61,7 @@ final class Parser {
     }
 
     private void parseObjectBody(final Map<? super String, ? super Json.Value> stage) {
-        char next = source.hasMore() ? COMMA : 0;
+        char next = source.cursor().hasNext() ? COMMA : 0;
         while (COMMA == next) {
             parseMember(stage);
             next = source.peek();
@@ -84,7 +89,7 @@ final class Parser {
     private Json.Value parseArray() {
         source.expect('[').read(Patterns.WHITESPACE);
         final Buffer<Json.Value> buffer = Buffer.empty();
-        if (source.hasMore() && ']' == source.peek()) {
+        if (source.cursor().hasNext() && ']' == source.peek()) {
             source.skip();
         } else {
             parseArrayBody(buffer);
@@ -94,7 +99,7 @@ final class Parser {
     }
 
     private void parseArrayBody(final Buffer<? super Json.Value> buffer) {
-        char next = source.hasMore() ? COMMA : 0;
+        char next = source.cursor().hasNext() ? COMMA : 0;
         while (COMMA == next) {
             buffer.add(parseValue());
             next = source.peek();

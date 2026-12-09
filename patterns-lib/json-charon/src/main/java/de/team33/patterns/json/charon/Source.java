@@ -16,12 +16,8 @@ class Source {
         this.cursor = cursor;
     }
 
-    final int index() {
-        return cursor.index();
-    }
-
-    final boolean hasMore() {
-        return cursor.hasNext();
+    final Cursor cursor() {
+        return cursor;
     }
 
     /**
@@ -29,7 +25,7 @@ class Source {
      */
     @SuppressWarnings("UnusedReturnValue")
     final Source failIfMore() {
-        if (hasMore()) {
+        if (cursor.hasNext()) {
             throw fail("expected end of source text").get();
         } else {
             return this;
@@ -40,7 +36,7 @@ class Source {
      * Returns <em>this</em> {@link Source}.
      */
     final Source failIfEOT() {
-        if (hasMore()) {
+        if (cursor.hasNext()) {
             return this;
         } else {
             throw new IllegalArgumentException("reached end of source text at index %d".formatted(cursor.index()));
@@ -86,9 +82,15 @@ class Source {
     }
 
     final Supplier<IllegalArgumentException> fail(final String expectation) {
-        return () -> new IllegalArgumentException(("%s - but was ...%n%n" +
-                                                   "    found: %s%n" +
-                                                   "    index: %d%n").formatted(expectation, subtext(), cursor.index()));
+        return () -> {
+            final Cursor.Position position = cursor.position();
+            return new IllegalArgumentException(("%s - but was '%s'%n%n" +
+                                                 "    line:   %d%n" +
+                                                 "    column: %d%n").formatted(expectation,
+                                                                               subtext(),
+                                                                               position.rowIndex() + 1,
+                                                                               position.colIndex()));
+        };
     }
 
     @SuppressWarnings("MagicNumber")
