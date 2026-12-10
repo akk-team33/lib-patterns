@@ -78,37 +78,37 @@ final class StringLiteral {
         }
 
         final String parse() {
-            char next = expect('"').peek();
-            while (next != '"') {
-                if (next == '\\') {
+            char peeked = expect('"').peek();
+            while (peeked != '"') {
+                if (peeked == '\\') {
                     parseEsc();
                 } else {
                     parsePlain();
                 }
-                next = peek();
+                peeked = peek();
             }
-            skip();
+            cursor().skip(1);
             return builder.toString();
         }
 
         private void parseEsc() {
-            final char symbol = skip().peek();
+            final char symbol = expect('\\').peek();
             if ('u' == symbol) {
-                skip();
-                final String hex = read(UTF16_SEQUENCE).orElseThrow(fail("Expected an utf-16 sequence"));
+                cursor().skip(1);
+                final String hex = cursor().next(UTF16_SEQUENCE).orElseThrow(fault("Expected an utf-16 sequence"));
                 final char plain = (char) Short.parseShort(hex, 16);
                 builder.append(plain);
             } else {
                 final char plain = mappingSymbol(symbol).map(EscapeMapping::plain)
                                                         .orElseThrow(() -> parseException(cursor(), symbol));
-                skip();
+                cursor().skip(1);
                 builder.append(plain);
             }
         }
 
         private void parsePlain() {
             final String next = cursor().next(Pattern.compile("[^\\\\\"]+"))
-                                        .orElseThrow(fail("expected any plain character"));
+                                        .orElseThrow(fault("expected any plain character"));
             builder.append(next);
         }
     }

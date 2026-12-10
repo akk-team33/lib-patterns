@@ -33,7 +33,7 @@ class Cursor {
         return index;
     }
 
-    final boolean hasNext() {
+    final boolean hasMore() {
         return index < text.length();
     }
 

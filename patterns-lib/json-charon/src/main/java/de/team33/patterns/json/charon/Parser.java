@@ -18,7 +18,7 @@ final class Parser extends Cursing {
     }
 
     Json.Value parse() {
-        read(Patterns.WHITESPACE);
+        cursor().next(Patterns.WHITESPACE);
         final Json.Value result = parseValue();
         failIfMore();
         return result;
@@ -26,10 +26,10 @@ final class Parser extends Cursing {
 
     private Json.Value parseValue() {
         final char next = cursor().peek(Patterns.START_VALUE)
-                                  .orElseThrow(fail(MISSING_VALUE))
+                                  .orElseThrow(fault(MISSING_VALUE))
                                   .charAt(0);
         final Json.Value result = parseValue(next);
-        read(Patterns.WHITESPACE);
+        cursor().next(Patterns.WHITESPACE);
         return result;
     }
 
@@ -45,10 +45,10 @@ final class Parser extends Cursing {
     }
 
     private Json.Value parseObject() {
-        expect('{').read(Patterns.WHITESPACE);
+        expect('{').cursor().next(Patterns.WHITESPACE);
         final Map<String, Json.Value> stage = new LinkedHashMap<>();
-        if (cursor().hasNext() && '}' == peek()) {
-            skip();
+        if (cursor().hasMore() && '}' == peek()) {
+            cursor().skip(1);
         } else {
             parseObjectBody(stage);
             expect('}');
@@ -57,12 +57,12 @@ final class Parser extends Cursing {
     }
 
     private void parseObjectBody(final Map<? super String, ? super Json.Value> stage) {
-        char next = cursor().hasNext() ? COMMA : 0;
+        char next = cursor().hasMore() ? COMMA : 0;
         while (COMMA == next) {
             parseMember(stage);
             next = peek();
             if (COMMA == next) {
-                skip().read(Patterns.WHITESPACE);
+                cursor().skip(1).next(Patterns.WHITESPACE);
             }
         }
     }
@@ -71,7 +71,7 @@ final class Parser extends Cursing {
         final Json.Value next = parseValue();
         if (next.isString()) {
             final String name = next.asString();
-            expect(COLON).read(Patterns.WHITESPACE);
+            expect(COLON).cursor().next(Patterns.WHITESPACE);
             final Json.Value value = parseValue();
             stage.put(name, value);
         } else {
@@ -81,10 +81,10 @@ final class Parser extends Cursing {
     }
 
     private Json.Value parseArray() {
-        expect('[').read(Patterns.WHITESPACE);
+        expect('[').cursor().next(Patterns.WHITESPACE);
         final Buffer<Json.Value> buffer = Buffer.empty();
-        if (cursor().hasNext() && ']' == peek()) {
-            skip();
+        if (cursor().hasMore() && ']' == peek()) {
+            cursor().skip(1);
         } else {
             parseArrayBody(buffer);
             expect(']');
@@ -93,12 +93,12 @@ final class Parser extends Cursing {
     }
 
     private void parseArrayBody(final Buffer<? super Json.Value> buffer) {
-        char next = cursor().hasNext() ? COMMA : 0;
+        char next = cursor().hasMore() ? COMMA : 0;
         while (COMMA == next) {
             buffer.add(parseValue());
             next = peek();
             if (COMMA == next) {
-                skip().read(Patterns.WHITESPACE);
+                cursor().skip(1).next(Patterns.WHITESPACE);
             }
         }
     }
@@ -109,17 +109,17 @@ final class Parser extends Cursing {
 
     @SuppressWarnings("SameReturnValue")
     private Json.Value parseNull() {
-        read(Patterns.NULL).orElseThrow(fail("expected null"));
+        cursor().next(Patterns.NULL).orElseThrow(fault("expected null"));
         return Json.NULL;
     }
 
     private Json.Value parseBoolean() {
-        final String candidate = read(Patterns.BOOLEAN).orElseThrow(fail("expected one of {true, false}"));
+        final String candidate = cursor().next(Patterns.BOOLEAN).orElseThrow(fault("expected one of {true, false}"));
         return Json.value("true".equals(candidate));
     }
 
     private Json.Value parseNumber() {
-        final String candidate = read(Patterns.NUMBER).orElseThrow(fail("expected Json number"));
+        final String candidate = cursor().next(Patterns.NUMBER).orElseThrow(fault("expected Json number"));
         return Json.value(new BigDecimal(candidate));
     }
 }

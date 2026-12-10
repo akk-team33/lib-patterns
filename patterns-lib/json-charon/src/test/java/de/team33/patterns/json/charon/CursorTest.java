@@ -27,7 +27,7 @@ class CursorTest {
 
     @RepeatedTest(20)
     final void hasNext() {
-        assertEquals(text.length() > cursor.index(), cursor.hasNext());
+        assertEquals(text.length() > cursor.index(), cursor.hasMore());
     }
 
     @Test
