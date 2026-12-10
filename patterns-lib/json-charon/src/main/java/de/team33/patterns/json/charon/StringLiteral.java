@@ -23,34 +23,8 @@ final class StringLiteral {
         return result.append('"').toString();
     }
 
-    static String parse(final Source source) {
-        final StringBuilder body = new StringBuilder();
-        char next = source.expect('"')
-                          .failIfEOT()
-                          .peek();
-        while (next != '"') {
-            source.skip();
-            if ('\\' == next) {
-                final char symbol = source.peek();
-                if ('u' == symbol) {
-                    source.skip();
-                    final String hex = source.read(UTF16_SEQUENCE)
-                                             .orElseThrow(source.fail("Expected an utf-16 sequence"));
-                    final char plain = (char) Short.parseShort(hex, 16);
-                    body.append(plain);
-                } else {
-                    final char plain = mappingSymbol(symbol).map(EscapeMapping::plain)
-                                                            .orElseThrow(() -> parseException(source.cursor(), symbol));
-                    source.skip();
-                    body.append(plain);
-                }
-            } else {
-                body.append(next);
-            }
-            next = source.failIfEOT().peek();
-        }
-        source.skip();
-        return body.toString();
+    static String parse(final Cursor cursor) {
+        return new Parser(cursor).parse();
     }
 
     private static IllegalArgumentException parseException(final Cursor cursor, final char symbol) {
@@ -92,6 +66,50 @@ final class StringLiteral {
 
         final String escaped() {
             return "\\" + symbol;
+        }
+    }
+
+    private static final class Parser extends Cursing {
+
+        private final StringBuilder builder = new StringBuilder();
+
+        private Parser(final Cursor cursor) {
+            super(cursor);
+        }
+
+        final String parse() {
+            char next = expect('"').peek();
+            while (next != '"') {
+                if (next == '\\') {
+                    parseEsc();
+                } else {
+                    parsePlain();
+                }
+                next = peek();
+            }
+            skip();
+            return builder.toString();
+        }
+
+        private void parseEsc() {
+            final char symbol = skip().peek();
+            if ('u' == symbol) {
+                skip();
+                final String hex = read(UTF16_SEQUENCE).orElseThrow(fail("Expected an utf-16 sequence"));
+                final char plain = (char) Short.parseShort(hex, 16);
+                builder.append(plain);
+            } else {
+                final char plain = mappingSymbol(symbol).map(EscapeMapping::plain)
+                                                        .orElseThrow(() -> parseException(cursor(), symbol));
+                skip();
+                builder.append(plain);
+            }
+        }
+
+        private void parsePlain() {
+            final String next = cursor().next(Pattern.compile("[^\\\\\"]+"))
+                                        .orElseThrow(fail("expected any plain character"));
+            builder.append(next);
         }
     }
 }

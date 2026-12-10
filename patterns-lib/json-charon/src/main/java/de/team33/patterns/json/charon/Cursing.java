@@ -4,15 +4,11 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
-class Source {
+class Cursing {
 
     private final Cursor cursor;
 
-    Source(final String text) {
-        this(new Cursor(text));
-    }
-
-    private Source(final Cursor cursor) {
+    Cursing(final Cursor cursor) {
         this.cursor = cursor;
     }
 
@@ -21,10 +17,10 @@ class Source {
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursing}.
      */
     @SuppressWarnings("UnusedReturnValue")
-    final Source failIfMore() {
+    final Cursing failIfMore() {
         if (cursor.hasNext()) {
             throw fail("expected end of source text").get();
         } else {
@@ -33,9 +29,9 @@ class Source {
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursing}.
      */
-    final Source failIfEOT() {
+    final Cursing failIfEOT() {
         if (cursor.hasNext()) {
             return this;
         } else {
@@ -54,24 +50,24 @@ class Source {
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursing}.
      */
-    final Source skip() {
+    final Cursing skip() {
         return skip(1);
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursing}.
      */
-    final Source skip(final int offset) {
+    final Cursing skip(final int offset) {
         cursor.skip(offset);
         return this;
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursing}.
      */
-    final Source expect(final char expected) {
+    final Cursing expect(final char expected) {
         final char c = peek();
         if (expected == c) {
             return skip();
