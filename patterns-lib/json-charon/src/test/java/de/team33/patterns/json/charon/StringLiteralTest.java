@@ -68,8 +68,8 @@ class StringLiteralTest {
             this("\"" + plain + "\"", plain);
         }
 
-        final Source source() {
-            return new Source(quoted);
+        final Cursing source() {
+            return new Cursing(quoted);
         }
     }
 }

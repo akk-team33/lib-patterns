@@ -11,32 +11,31 @@ import java.util.regex.Pattern;
 final class Parser {
 
     private static final Pattern WHITESPACE = Pattern.compile("\\s*");
-    private static final Pattern NUMBER =
-            Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
+    private static final Pattern NUMBER = Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
     private static final Pattern NULL = Pattern.compile("null");
     private static final Pattern BOOLEAN = Pattern.compile("true|false");
     private static final char COMMA = ',';
     private static final char COLON = ':';
 
-    private final Source source;
+    private final Cursing cursing;
 
     Parser(final String source) {
-        this.source = new Source(source);
+        this.cursing = new Cursing(source);
     }
 
     private Cursor cursor() {
-        return source.cursor();
+        return cursing.cursor();
     }
 
     Json.Value parse() {
         cursor().skip(WHITESPACE);
         final Json.Value result = parseValue();
-        source.failIfMore();
+        cursing.failIfMore();
         return result;
     }
 
     private Json.Value parseValue() {
-        final Json.Value result = parseValue(source.peek());
+        final Json.Value result = parseValue(cursing.peek());
         cursor().skip(WHITESPACE);
         return result;
     }
@@ -53,23 +52,23 @@ final class Parser {
     }
 
     private Json.Value parseObject() {
-        source.expect('{')
-              .cursor().skip(WHITESPACE);
+        cursing.expect('{')
+               .cursor().skip(WHITESPACE);
         final Map<String, Json.Value> stage = new LinkedHashMap<>();
-        if (source.hasMore() && '}' == source.peek()) {
-            source.skip();
+        if (cursing.hasMore() && '}' == cursing.peek()) {
+            cursing.skip();
         } else {
             parseObjectBody(stage);
-            source.expect('}');
+            cursing.expect('}');
         }
         return Json.value(stage);
     }
 
     private void parseObjectBody(final Map<? super String, ? super Json.Value> stage) {
-        char next = source.hasMore() ? COMMA : 0;
+        char next = cursing.hasMore() ? COMMA : 0;
         while (COMMA == next) {
             parseMember(stage);
-            next = source.peek();
+            next = cursing.peek();
             if (COMMA == next) {
                 cursor().skip()
                         .skip(WHITESPACE);
@@ -81,8 +80,8 @@ final class Parser {
         final Json.Value next = parseValue();
         if (next.isString()) {
             final String name = next.asString();
-            source.expect(COLON)
-                  .cursor().skip(WHITESPACE);
+            cursing.expect(COLON)
+                   .cursor().skip(WHITESPACE);
             final Json.Value value = parseValue();
             stage.put(name, value);
         } else {
@@ -92,23 +91,23 @@ final class Parser {
     }
 
     private Json.Value parseArray() {
-        source.expect('[')
-              .cursor().skip(WHITESPACE);
+        cursing.expect('[')
+               .cursor().skip(WHITESPACE);
         final Buffer<Json.Value> buffer = Buffer.empty();
-        if (source.hasMore() && ']' == source.peek()) {
-            source.skip();
+        if (cursing.hasMore() && ']' == cursing.peek()) {
+            cursing.skip();
         } else {
             parseArrayBody(buffer);
-            source.expect(']');
+            cursing.expect(']');
         }
         return Json.value(FinalList.by(buffer));
     }
 
     private void parseArrayBody(final Buffer<? super Json.Value> buffer) {
-        char next = source.hasMore() ? COMMA : 0;
+        char next = cursing.hasMore() ? COMMA : 0;
         while (COMMA == next) {
             buffer.add(parseValue());
-            next = source.peek();
+            next = cursing.peek();
             if (COMMA == next) {
                 cursor().skip()
                         .skip(WHITESPACE);
@@ -117,26 +116,26 @@ final class Parser {
     }
 
     private Json.Value parseString() {
-        return Json.value(StringLiteral.parse(source));
+        return Json.value(StringLiteral.parse(cursing));
     }
 
     @SuppressWarnings("SameReturnValue")
     private Json.Value parseNull() {
         return cursor().next(NULL)
                        .map(next -> Json.NULL)
-                       .orElseThrow(source.fail("expected null"));
+                       .orElseThrow(cursing.fail("expected null"));
     }
 
     private Json.Value parseBoolean() {
         return cursor().next(BOOLEAN)
                        .map(next -> Json.value("true".equals(next)))
-                       .orElseThrow(source.fail("expected JSON boolean - one of {true, false}"));
+                       .orElseThrow(cursing.fail("expected JSON boolean - one of {true, false}"));
     }
 
     private Json.Value parseNumber() {
         return cursor().next(NUMBER)
                        .map(BigDecimal::new)
                        .map(Json::value)
-                       .orElseThrow(source.fail("expected JSON number"));
+                       .orElseThrow(cursing.fail("expected JSON number"));
     }
 }

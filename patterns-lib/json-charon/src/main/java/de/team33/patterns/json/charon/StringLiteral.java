@@ -23,36 +23,36 @@ final class StringLiteral {
         return result.append('"').toString();
     }
 
-    static String parse(final Source source) {
+    static String parse(final Cursing cursing) {
         final StringBuilder body = new StringBuilder();
-        char next = source.expect('"')
-                          .failIfEOT()
-                          .peek();
+        char next = cursing.expect('"')
+                           .failIfEOT()
+                           .peek();
         while (next != '"') {
-            source.skip();
+            cursing.skip();
             if ('\\' == next) {
-                final char symbol = source.peek();
+                final char symbol = cursing.peek();
                 if ('u' == symbol) {
-                    source.skip();
-                    final String hex = Optional.ofNullable(source.peek(UTF16_SEQUENCE))
+                    cursing.skip();
+                    final String hex = Optional.ofNullable(cursing.peek(UTF16_SEQUENCE))
                                                .orElseThrow(() -> new IllegalArgumentException(
                                                        "Expected an utf-16 sequence"));
-                    source.skip(hex.length());
+                    cursing.skip(hex.length());
                     @SuppressWarnings("NumericCastThatLosesPrecision")
                     final char plain = (char) Integer.parseInt(hex, 16);
                     body.append(plain);
                 } else {
                     final char plain = mappingSymbol(symbol).map(EscapeMapping::plain)
-                                                            .orElseThrow(() -> parseException(source.index() - 1, symbol));
-                    source.skip();
+                                                            .orElseThrow(() -> parseException(cursing.index() - 1, symbol));
+                    cursing.skip();
                     body.append(plain);
                 }
             } else {
                 body.append(next);
             }
-            next = source.failIfEOT().peek();
+            next = cursing.failIfEOT().peek();
         }
-        source.skip();
+        cursing.skip();
         return body.toString();
     }
 

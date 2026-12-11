@@ -4,18 +4,18 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 @SuppressWarnings("ClassCanBeRecord")
-class Source {
+class Cursing {
 
     private static final Pattern SUBTEXT_17 = Pattern.compile(".{0,17}");
     private static final Pattern WHITESPACE = Pattern.compile("\\s*");
 
     private final Cursor cursor;
 
-    Source(final String text) {
+    Cursing(final String text) {
         this(text, 0);
     }
 
-    private Source(final String text, final int index) {
+    private Cursing(final String text, final int index) {
         this.cursor = new Cursor(text).skip(index);
     }
 
@@ -50,10 +50,10 @@ class Source {
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursing}.
      */
     @SuppressWarnings("UnusedReturnValue")
-    final Source failIfMore() {
+    final Cursing failIfMore() {
         if (hasMore()) {
             throw new IllegalArgumentException(failMessage("expected end of source text"));
         } else {
@@ -62,9 +62,9 @@ class Source {
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursing}.
      */
-    final Source failIfEOT() {
+    final Cursing failIfEOT() {
         if (hasMore()) {
             return this;
         } else {
@@ -83,24 +83,24 @@ class Source {
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursing}.
      */
-    final Source skip() {
+    final Cursing skip() {
         return skip(1);
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursing}.
      */
-    final Source skip(final int offset) {
+    final Cursing skip(final int offset) {
         cursor.skip(offset);
         return this;
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursing}.
      */
-    final Source expect(final char expected) {
+    final Cursing expect(final char expected) {
 
         final char c = peek();
         if (expected == c) {

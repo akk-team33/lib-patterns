@@ -12,7 +12,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class SourceTest {
+class CursingTest {
 
     private static final Supply SUPPLY = new Supply();
 
@@ -31,7 +31,7 @@ class SourceTest {
 
     @Test
     final void new_Source_Null() {
-        assertThrows(NullPointerException.class, () -> new Source(null));
+        assertThrows(NullPointerException.class, () -> new Cursing(null));
     }
 
     @ParameterizedTest
@@ -66,37 +66,37 @@ class SourceTest {
     @ParameterizedTest
     @MethodSource("peekCases")
     final void peek(final PeekCase given) {
-        final Source source = given.source();
+        final Cursing cursing = given.source();
         try {
-            final char result = source.peek();
+            final char result = cursing.peek();
             assertEquals(given.expected(), result);
         } catch (final IllegalArgumentException e) {
             assertNull(given.expected());
         }
-        assertEquals(given.index, source.index());
+        assertEquals(given.index, cursing.index());
     }
 
     @Test
     final void peek_Pattern() {
         final Pattern pattern = Pattern.compile("[a-fA-F0-9]{4}");
-        final Source source = new Source("---01fe--A1b2---");
-        assertNull(source.peek(pattern));
-        assertEquals("01fe", source.skip(3).peek(pattern));
-        assertEquals("A1b2", source.skip(6).peek(pattern));
-        assertNull(source.skip(1).peek(pattern));
-        assertNull(source.skip(6).peek(pattern));
-        assertThrows(IndexOutOfBoundsException.class, () -> source.skip(1).peek(pattern));
+        final Cursing cursing = new Cursing("---01fe--A1b2---");
+        assertNull(cursing.peek(pattern));
+        assertEquals("01fe", cursing.skip(3).peek(pattern));
+        assertEquals("A1b2", cursing.skip(6).peek(pattern));
+        assertNull(cursing.skip(1).peek(pattern));
+        assertNull(cursing.skip(6).peek(pattern));
+        assertThrows(IndexOutOfBoundsException.class, () -> cursing.skip(1).peek(pattern));
     }
 
     @ParameterizedTest
     @MethodSource("peekCases")
     final void skip(final PeekCase given) {
-        final Source source = given.source();
+        final Cursing cursing = given.source();
         final int expected = given.index + 1;
         try {
-            source.skip();
+            cursing.skip();
             assertTrue(given.index < given.text.length());
-            assertEquals(expected, source.index());
+            assertEquals(expected, cursing.index());
         } catch (final IndexOutOfBoundsException e) {
             assertFalse(given.index < given.text.length());
         }
@@ -106,12 +106,12 @@ class SourceTest {
     final void expect_EOT() {
         final String text = SUPPLY.anyString();
         final int index = text.length();
-        final Source source = new Source(text).skip(index);
+        final Cursing cursing = new Cursing(text).skip(index);
         final char sample = SUPPLY.anyChar();
 
         try {
-            source.expect(sample);
-            fail("expected to fail - but index was %d -> %d".formatted(index, source.index()));
+            cursing.expect(sample);
+            fail("expected to fail - but index was %d -> %d".formatted(index, cursing.index()));
         } catch (final IllegalArgumentException e) {
             // as expected
         }
@@ -121,11 +121,11 @@ class SourceTest {
     final void expect_positive() {
         final String text = SUPPLY.anyString(1, 32);
         final int index = SUPPLY.anyInt(text.length());
-        final Source source = new Source(text).skip(index);
+        final Cursing cursing = new Cursing(text).skip(index);
         final char sample = text.charAt(index);
 
-        source.expect(sample);
-        assertEquals(index + 1, source.index());
+        cursing.expect(sample);
+        assertEquals(index + 1, cursing.index());
     }
 
     @RepeatedTest(5)
@@ -133,8 +133,8 @@ class SourceTest {
         final char sample = Generator.CHARACTERS.charAt(0);
         final String text = SUPPLY.anyString(Generator.CHARACTERS.substring(1));
         final int index = SUPPLY.anyInt(1 + text.length());
-        final Source source = new Source(text).skip(index);
-        assertThrows(IllegalArgumentException.class, () -> source.expect(sample));
+        final Cursing cursing = new Cursing(text).skip(index);
+        assertThrows(IllegalArgumentException.class, () -> cursing.expect(sample));
     }
 
     @FunctionalInterface
@@ -147,8 +147,8 @@ class SourceTest {
             return 0;
         }
 
-        default Source source() {
-            return new Source(text()).skip(index());
+        default Cursing source() {
+            return new Cursing(text()).skip(index());
         }
     }
 
