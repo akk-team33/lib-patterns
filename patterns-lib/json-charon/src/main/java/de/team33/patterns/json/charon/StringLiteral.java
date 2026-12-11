@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
 final class StringLiteral {
 
     private static final Pattern UTF16_SEQUENCE = Pattern.compile("[a-fA-F0-9]{4}");
+    private static final Pattern PLAIN_CHARS = Pattern.compile("[^\\\\\"]+");
 
     private StringLiteral() {
     }
@@ -23,42 +24,8 @@ final class StringLiteral {
         return result.append('"').toString();
     }
 
-    static String parse(final Cursing cursing) {
-        final StringBuilder body = new StringBuilder();
-        char next = cursing.expect('"')
-                           .failIfEOT()
-                           .peek();
-        while (next != '"') {
-            cursing.skip();
-            if ('\\' == next) {
-                final char symbol = cursing.peek();
-                if ('u' == symbol) {
-                    cursing.skip();
-                    final String hex = Optional.ofNullable(cursing.peek(UTF16_SEQUENCE))
-                                               .orElseThrow(() -> new IllegalArgumentException(
-                                                       "Expected an utf-16 sequence"));
-                    cursing.skip(hex.length());
-                    @SuppressWarnings("NumericCastThatLosesPrecision")
-                    final char plain = (char) Integer.parseInt(hex, 16);
-                    body.append(plain);
-                } else {
-                    final char plain = mappingSymbol(symbol).map(EscapeMapping::plain)
-                                                            .orElseThrow(() -> parseException(cursing.index() - 1, symbol));
-                    cursing.skip();
-                    body.append(plain);
-                }
-            } else {
-                body.append(next);
-            }
-            next = cursing.failIfEOT().peek();
-        }
-        cursing.skip();
-        return body.toString();
-    }
-
-    private static IllegalArgumentException parseException(final int index, final char symbol) {
-        return new IllegalArgumentException(
-                "unexpected escape sequence: '\\%c' at index %d".formatted(symbol, index));
+    static String parse(final Cursor cursor) {
+        return new Parser(cursor).parse();
     }
 
     private static Optional<EscapeMapping> mappingSymbol(final char symbol) {
@@ -95,6 +62,52 @@ final class StringLiteral {
 
         final String escaped() {
             return "\\" + symbol;
+        }
+    }
+
+    private static final class Parser extends Cursing {
+
+        private final StringBuilder builder = new StringBuilder();
+
+        private Parser(final Cursor cursor) {
+            super(cursor);
+        }
+
+        private String parse() {
+            char peeked = expect('"').peek();
+            while (peeked != '"') {
+                if ('\\' == peeked) {
+                    parseEsc();
+                } else {
+                    parsePlain();
+                }
+                peeked = peek();
+            }
+            skip();
+            return builder.toString();
+        }
+
+        private void parseEsc() {
+            expect('\\');
+            final char symbol = peek();
+            if ('u' == symbol) {
+                skip();
+                final String hex = cursor().next(UTF16_SEQUENCE)
+                                           .orElseThrow(fail("Expected an utf-16 sequence"));
+                final char plain = (char) Short.parseShort(hex, 16);
+                builder.append(plain);
+            } else {
+                final char plain = mappingSymbol(symbol).map(EscapeMapping::plain)
+                                                        .orElseThrow(fail("Expected a one of {\\\"bfnrt}"));
+                skip();
+                builder.append(plain);
+            }
+        }
+
+        private void parsePlain() {
+            final String plain = cursor().next(PLAIN_CHARS)
+                                         .orElseThrow(fail("expected some plain characters"));
+            builder.append(plain);
         }
     }
 }

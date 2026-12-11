@@ -48,7 +48,7 @@ class StringLiteralTest {
     @MethodSource("parseCases")
     final void parse(final Case given) {
         try {
-            final String result = StringLiteral.parse(given.source());
+            final String result = StringLiteral.parse(given.cursor());
             assertNotNull(given.plain);
             assertEquals(given.plain, result);
         } catch (final IllegalArgumentException e) {
@@ -68,8 +68,8 @@ class StringLiteralTest {
             this("\"" + plain + "\"", plain);
         }
 
-        final Cursing source() {
-            return new Cursing(new Cursor(quoted));
+        final Cursor cursor() {
+            return new Cursor(quoted);
         }
     }
 }

@@ -107,7 +107,7 @@ final class Parser extends Cursing {
     }
 
     private Json.Value parseString() {
-        return Json.value(StringLiteral.parse(this));
+        return Json.value(StringLiteral.parse(cursor()));
     }
 
     @SuppressWarnings("SameReturnValue")
