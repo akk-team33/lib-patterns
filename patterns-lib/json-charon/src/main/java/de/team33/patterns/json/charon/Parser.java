@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 final class Parser {
 
-    private static final String LIMIT_CHARS = ",}]";
+    private static final Pattern WHITESPACE = Pattern.compile("\\s*");
     private static final Pattern NUMBER =
             Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
     private static final Pattern NULL = Pattern.compile("null");
@@ -24,12 +24,12 @@ final class Parser {
         this.source = new Source(source);
     }
 
-    private static boolean isLimitChar(final char c) {
-        return Character.isWhitespace(c) || (0 <= LIMIT_CHARS.indexOf(c));
+    private Cursor cursor() {
+        return source.cursor();
     }
 
     Json.Value parse() {
-        source.skipWhitespace();
+        cursor().skip(WHITESPACE);
         final Json.Value result = parseValue();
         source.failIfMore();
         return result;
@@ -37,7 +37,7 @@ final class Parser {
 
     private Json.Value parseValue() {
         final Json.Value result = parseValue(source.peek());
-        source.skipWhitespace();
+        cursor().skip(WHITESPACE);
         return result;
     }
 
@@ -54,7 +54,7 @@ final class Parser {
 
     private Json.Value parseObject() {
         source.expect('{')
-              .skipWhitespace();
+              .cursor().skip(WHITESPACE);
         final Map<String, Json.Value> stage = new LinkedHashMap<>();
         if (source.hasMore() && '}' == source.peek()) {
             source.skip();
@@ -71,8 +71,8 @@ final class Parser {
             parseMember(stage);
             next = source.peek();
             if (COMMA == next) {
-                source.skip()
-                      .skipWhitespace();
+                cursor().skip()
+                        .skip(WHITESPACE);
             }
         }
     }
@@ -82,7 +82,7 @@ final class Parser {
         if (next.isString()) {
             final String name = next.asString();
             source.expect(COLON)
-                  .skipWhitespace();
+                  .cursor().skip(WHITESPACE);
             final Json.Value value = parseValue();
             stage.put(name, value);
         } else {
@@ -92,7 +92,8 @@ final class Parser {
     }
 
     private Json.Value parseArray() {
-        source.expect('[').skipWhitespace();
+        source.expect('[')
+              .cursor().skip(WHITESPACE);
         final Buffer<Json.Value> buffer = Buffer.empty();
         if (source.hasMore() && ']' == source.peek()) {
             source.skip();
@@ -109,8 +110,8 @@ final class Parser {
             buffer.add(parseValue());
             next = source.peek();
             if (COMMA == next) {
-                source.skip()
-                      .skipWhitespace();
+                cursor().skip()
+                        .skip(WHITESPACE);
             }
         }
     }
@@ -121,31 +122,21 @@ final class Parser {
 
     @SuppressWarnings("SameReturnValue")
     private Json.Value parseNull() {
-        final String candidate = source.peekUntil(Parser::isLimitChar);
-        if (NULL.matcher(candidate).matches()) {
-            source.skip(candidate.length());
-            return Json.NULL;
-        }
-        throw new IllegalArgumentException(
-                "expected null - but was %s".formatted(candidate));
+        return cursor().next(NULL)
+                       .map(next -> Json.NULL)
+                       .orElseThrow(source.fail("expected null"));
     }
 
     private Json.Value parseBoolean() {
-        final String candidate = source.peekUntil(Parser::isLimitChar);
-        if (BOOLEAN.matcher(candidate).matches()) {
-            source.skip(candidate.length());
-            return Json.value("true".equals(candidate));
-        }
-        throw new IllegalArgumentException("expected one of {true, false} - but was %s".formatted(candidate));
+        return cursor().next(BOOLEAN)
+                       .map(next -> Json.value("true".equals(next)))
+                       .orElseThrow(source.fail("expected JSON boolean - one of {true, false}"));
     }
 
     private Json.Value parseNumber() {
-        final String candidate = source.peekUntil(Parser::isLimitChar);
-        if (NUMBER.matcher(candidate).matches()) {
-            final BigDecimal number = new BigDecimal(candidate);
-            source.skip(candidate.length());
-            return Json.value(number);
-        }
-        throw new IllegalArgumentException("expected Json number - but was %s".formatted(candidate));
+        return cursor().next(NUMBER)
+                       .map(BigDecimal::new)
+                       .map(Json::value)
+                       .orElseThrow(source.fail("expected JSON number"));
     }
 }

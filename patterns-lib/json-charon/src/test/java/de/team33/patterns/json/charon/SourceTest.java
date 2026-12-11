@@ -93,8 +93,13 @@ class SourceTest {
     final void skip(final PeekCase given) {
         final Source source = given.source();
         final int expected = given.index + 1;
-        source.skip();
-        assertEquals(expected, source.index());
+        try {
+            source.skip();
+            assertTrue(given.index < given.text.length());
+            assertEquals(expected, source.index());
+        } catch (final IndexOutOfBoundsException e) {
+            assertFalse(given.index < given.text.length());
+        }
     }
 
     @Test
@@ -130,43 +135,6 @@ class SourceTest {
         final int index = SUPPLY.anyInt(1 + text.length());
         final Source source = new Source(text).skip(index);
         assertThrows(IllegalArgumentException.class, () -> source.expect(sample));
-    }
-
-    @Test
-    final void skipWhitespace_positive() {
-        final String head = SUPPLY.anyString();
-        final int index = head.length();
-        final String text = head + SUPPLY.anyString(10, " \n\r\t");
-        final Source source = new Source(text).skip(index);
-
-        source.skipWhitespace();
-        assertEquals(index + 10, source.index());
-    }
-
-    @Test
-    final void skipWhitespace_negative() {
-        final String text = SUPPLY.anyString()
-                                  .replace(' ', '_');
-        final int index = SUPPLY.anyInt(text.length() + 1);
-        final Source source = new Source(text).skip(index);
-
-        source.skipWhitespace();
-        assertEquals(index, source.index());
-    }
-
-    @Test
-    final void peakUntil() {
-        final String head = SUPPLY.anyString(SUPPLY.anyInt(8), "abcdefg");
-        final String tail = SUPPLY.anyString(SUPPLY.anyInt(8), "abcdefg");
-        final String text = head + ' ' + tail;
-        final Source source = new Source(text);
-
-        assertEquals(head, source.peekUntil(c -> c == ' '));
-        source.skip(head.length())
-              .expect(' ');
-        assertEquals(tail, source.peekUntil(c -> c == ' '));
-        source.skip(tail.length());
-        assertFalse(source.hasMore());
     }
 
     @FunctionalInterface

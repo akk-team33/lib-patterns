@@ -1,29 +1,52 @@
 package de.team33.patterns.json.charon;
 
-import java.util.Objects;
-import java.util.regex.Matcher;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
+@SuppressWarnings("ClassCanBeRecord")
 class Source {
 
-    private final String text;
-    private int index;
+    private static final Pattern SUBTEXT_17 = Pattern.compile(".{0,17}");
+    private static final Pattern WHITESPACE = Pattern.compile("\\s*");
+
+    private final Cursor cursor;
 
     Source(final String text) {
         this(text, 0);
     }
 
     private Source(final String text, final int index) {
-        this.text = Objects.requireNonNull(text);
-        this.index = index;
+        this.cursor = new Cursor(text).skip(index);
+    }
+
+    final Cursor cursor() {
+        return cursor;
     }
 
     final int index() {
-        return index;
+        return cursor.index();
     }
 
     final boolean hasMore() {
-        return index < text.length();
+        return cursor.hasNext();
+    }
+
+    final Supplier<IllegalArgumentException> fail(final String prefix) {
+        return () -> new IllegalArgumentException(failMessage(prefix));
+    }
+
+    private String failMessage(final String prefix) {
+        final Cursor.Position pos = cursor.position();
+        return ("%s%n%n" +
+                "    found:  %s%n" +
+                "    line:   %d%n" +
+                "    column: %d%n").formatted(prefix, subtext(), pos.rowIndex() + 1, pos.colIndex());
+    }
+
+    @SuppressWarnings("MagicNumber")
+    private String subtext() {
+        final String result = cursor.peek(SUBTEXT_17).orElse("");
+        return result.length() < 17 ? result : result.substring(0, 12) + " ...";
     }
 
     /**
@@ -32,31 +55,31 @@ class Source {
     @SuppressWarnings("UnusedReturnValue")
     final Source failIfMore() {
         if (hasMore()) {
-            throw new IllegalArgumentException(
-                    "expected end of source text at index %d".formatted(index));
+            throw new IllegalArgumentException(failMessage("expected end of source text"));
+        } else {
+            return this;
         }
-        return this;
     }
 
     /**
      * Returns <em>this</em> {@link Source}.
      */
     final Source failIfEOT() {
-        if (!hasMore()) {
-            throw new IllegalArgumentException(
-                    "unexpected end of source text at index %d".formatted(index));
+        if (hasMore()) {
+            return this;
+        } else {
+            throw new IllegalArgumentException(failMessage("unexpected end of source text"));
         }
-        return this;
     }
 
     final char peek() {
-        return failIfEOT().text.charAt(index);
+        return cursor.peek()
+                     .orElseThrow(fail("unexpected end of source text"))
+                     .charAt(0);
     }
 
-    @SuppressWarnings("ReturnOfNull")
     final String peek(final Pattern pattern) {
-        final Matcher matcher = pattern.matcher(text.substring(index));
-        return matcher.lookingAt() ? matcher.group() : null;
+        return cursor.peek(pattern).orElse(null);
     }
 
     /**
@@ -70,7 +93,7 @@ class Source {
      * Returns <em>this</em> {@link Source}.
      */
     final Source skip(final int offset) {
-        index += offset;
+        cursor.skip(offset);
         return this;
     }
 
@@ -78,41 +101,12 @@ class Source {
      * Returns <em>this</em> {@link Source}.
      */
     final Source expect(final char expected) {
-        final char c = failIfEOT().peek();
+
+        final char c = peek();
         if (expected == c) {
             return skip();
         } else {
-            throw new IllegalArgumentException(
-                    "expected '%c' - but was '%c' at index %d".formatted(expected, c, index));
+            throw new IllegalArgumentException(failMessage("expected '%c'".formatted(c)));
         }
-    }
-
-    /**
-     * Returns <em>this</em> {@link Source}.
-     */
-    @SuppressWarnings("UnusedReturnValue")
-    final Source skipWhitespace() {
-        while (hasMore() && Character.isWhitespace(peek())) {
-            skip();
-        }
-        return this;
-    }
-
-    final String peekUntil(final CharPredicate predicate) {
-        final Source fork = fork();
-        while (fork.hasMore() && !predicate.test(fork.peek())) {
-            fork.skip();
-        }
-        return text.substring(index, fork.index);
-    }
-
-    private Source fork() {
-        return new Source(text, index);
-    }
-
-    @FunctionalInterface
-    interface CharPredicate {
-
-        boolean test(char c);
     }
 }
