@@ -18,7 +18,7 @@ final class Parser extends Cursing {
     private static final char COLON = ':';
 
     Parser(final String source) {
-        super(source);
+        super(new Cursor(source));
     }
 
     Json.Value parse() {

@@ -3,20 +3,14 @@ package de.team33.patterns.json.charon;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
-@SuppressWarnings("ClassCanBeRecord")
 class Cursing {
 
     private static final Pattern SUBTEXT_17 = Pattern.compile(".{0,17}");
-    private static final Pattern WHITESPACE = Pattern.compile("\\s*");
 
     private final Cursor cursor;
 
-    Cursing(final String text) {
-        this(text, 0);
-    }
-
-    private Cursing(final String text, final int index) {
-        this.cursor = new Cursor(text).skip(index);
+    Cursing(final Cursor cursor) {
+        this.cursor = cursor;
     }
 
     final Cursor cursor() {

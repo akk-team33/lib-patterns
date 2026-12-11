@@ -69,7 +69,7 @@ class StringLiteralTest {
         }
 
         final Cursing source() {
-            return new Cursing(quoted);
+            return new Cursing(new Cursor(quoted));
         }
     }
 }

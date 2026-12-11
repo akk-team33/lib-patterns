@@ -29,15 +29,10 @@ class CursingTest {
                          new PeekCase("more than 10 characters", 10));
     }
 
-    @Test
-    final void new_Source_Null() {
-        assertThrows(NullPointerException.class, () -> new Cursing(null));
-    }
-
     @ParameterizedTest
     @MethodSource("anyMoreCases")
     final void hasMore(final AnyMoreCase given) {
-        final boolean result = given.source().hasMore();
+        final boolean result = given.cursing().hasMore();
         assertEquals(given.expected, result);
     }
 
@@ -45,7 +40,7 @@ class CursingTest {
     @MethodSource("anyMoreCases")
     final void failIfMore(final AnyMoreCase given) {
         try {
-            given.source().failIfMore();
+            given.cursing().failIfMore();
             assertFalse(given.expected);
         } catch (final IllegalArgumentException e) {
             assertTrue(given.expected);
@@ -56,7 +51,7 @@ class CursingTest {
     @MethodSource("anyMoreCases")
     final void failIfEOT(final AnyMoreCase given) {
         try {
-            given.source().failIfEOT();
+            given.cursing().failIfEOT();
             assertTrue(given.expected);
         } catch (final IllegalArgumentException e) {
             assertFalse(given.expected);
@@ -66,7 +61,7 @@ class CursingTest {
     @ParameterizedTest
     @MethodSource("peekCases")
     final void peek(final PeekCase given) {
-        final Cursing cursing = given.source();
+        final Cursing cursing = given.cursing();
         try {
             final char result = cursing.peek();
             assertEquals(given.expected(), result);
@@ -79,7 +74,7 @@ class CursingTest {
     @Test
     final void peek_Pattern() {
         final Pattern pattern = Pattern.compile("[a-fA-F0-9]{4}");
-        final Cursing cursing = new Cursing("---01fe--A1b2---");
+        final Cursing cursing = new Cursing(new Cursor("---01fe--A1b2---"));
         assertNull(cursing.peek(pattern));
         assertEquals("01fe", cursing.skip(3).peek(pattern));
         assertEquals("A1b2", cursing.skip(6).peek(pattern));
@@ -91,7 +86,7 @@ class CursingTest {
     @ParameterizedTest
     @MethodSource("peekCases")
     final void skip(final PeekCase given) {
-        final Cursing cursing = given.source();
+        final Cursing cursing = given.cursing();
         final int expected = given.index + 1;
         try {
             cursing.skip();
@@ -106,7 +101,7 @@ class CursingTest {
     final void expect_EOT() {
         final String text = SUPPLY.anyString();
         final int index = text.length();
-        final Cursing cursing = new Cursing(text).skip(index);
+        final Cursing cursing = new Cursing(new Cursor(text)).skip(index);
         final char sample = SUPPLY.anyChar();
 
         try {
@@ -121,7 +116,7 @@ class CursingTest {
     final void expect_positive() {
         final String text = SUPPLY.anyString(1, 32);
         final int index = SUPPLY.anyInt(text.length());
-        final Cursing cursing = new Cursing(text).skip(index);
+        final Cursing cursing = new Cursing(new Cursor(text)).skip(index);
         final char sample = text.charAt(index);
 
         cursing.expect(sample);
@@ -133,7 +128,7 @@ class CursingTest {
         final char sample = Generator.CHARACTERS.charAt(0);
         final String text = SUPPLY.anyString(Generator.CHARACTERS.substring(1));
         final int index = SUPPLY.anyInt(1 + text.length());
-        final Cursing cursing = new Cursing(text).skip(index);
+        final Cursing cursing = new Cursing(new Cursor(text)).skip(index);
         assertThrows(IllegalArgumentException.class, () -> cursing.expect(sample));
     }
 
@@ -147,8 +142,8 @@ class CursingTest {
             return 0;
         }
 
-        default Cursing source() {
-            return new Cursing(text()).skip(index());
+        default Cursing cursing() {
+            return new Cursing(new Cursor(text())).skip(index());
         }
     }
 
