@@ -165,6 +165,19 @@ class CursorTest {
     }
 
     @ParameterizedTest
+    @MethodSource("nextSingleCases")
+    final void skip_single(final NextCase given) {
+        final Cursor result = given.cursor.skip();//.orElse(null);
+        if (given.hasNext) {
+            assertSame(given.cursor(), result);
+            assertEquals(given.index + 1, given.cursor.index());
+        } else {
+            assertNull(result);
+            assertEquals(given.index, given.cursor.index());
+        }
+    }
+
+    @ParameterizedTest
     @MethodSource("nextCases")
     final void skip_char(final NextCase given) {
         final Cursor result = given.cursor.skip(given.character()).orElse(null);

@@ -150,26 +150,22 @@ class Cursor {
         return Optional.ofNullable(matcher.lookingAt() ? matcher.group() : null);
     }
 
-    /**
-     * @throws IndexOutOfBoundsException if index would be out of bounds.
-     */
-    final Cursor skip() {
+    final Optional<Cursor> skip() {
         return skip(1);
     }
 
-    /**
-     * @throws IndexOutOfBoundsException if index would be out of bounds.
-     */
-    final Cursor skip(final int delta) {
-        final long nextIndex = (long) index + delta;
-        if (0 <= nextIndex && nextIndex <= text.length()) {
-            index = (int) nextIndex;
+    final Optional<Cursor> skip(final int delta) {
+        return Optional.ofNullable(skipTo((long) index + delta));
+    }
+
+    @SuppressWarnings({"ReturnOfNull", "ParameterHidesMemberVariable"})
+    private Cursor skipTo(final long index) {
+        if (0 <= index && index <= text.length()) {
+            this.index = (int) index;
             return this;
+        } else {
+            return null;
         }
-        throw new IndexOutOfBoundsException(("Index would be out of bounds:%n%n" +
-                                             "    index:  %d%n" +
-                                             "    delta:  %d%n" +
-                                             "    length: %d%n").formatted(index, delta, text.length()));
     }
 
     /**
@@ -211,11 +207,11 @@ class Cursor {
      * is set immediately behind the found fragment within the underlying text.
      */
     final Optional<Cursor> skip(final Pattern pattern) {
-        return Optional.ofNullable(skip(nextMatcher(pattern)));
+        return Optional.ofNullable(skipMatch(nextMatcher(pattern)));
     }
 
     @SuppressWarnings("ReturnOfNull")
-    private Cursor skip(final Matcher matcher) {
+    private Cursor skipMatch(final Matcher matcher) {
         if (matcher.lookingAt()) {
             index = matcher.end();
             return this;
