@@ -2,9 +2,6 @@ package de.team33.patterns.json.charon;
 
 import de.team33.patterns.arbitrary.mimas.Generator;
 import de.team33.patterns.json.charon.temp.Cursor;
-import de.team33.patterns.json.charon.testing.Supply;
-import org.junit.jupiter.api.RepeatedTest;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -15,191 +12,138 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CursorTest {
 
-    private static final Supply SUPPLY = new Supply();
+    private static final Generator SUPPLY = new Generator.Basic();
+    private static final String CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-abcdefghijklmnopqrstuvwxyz 0123456789";
+    private static final String OTHERS = "!§$%&/()=?äöüÄÖÜß§";
 
-    static Stream<AnyMoreCase> anyMoreCases() {
-        return Stream.of(new AnyMoreCase("", 0, false),
-                         new AnyMoreCase(SUPPLY.anyString(), Integer.MAX_VALUE, false),
-                         new AnyMoreCase(SUPPLY.anyString(1, 32), 0, true));
+    static Stream<NextCase> nextSingleCases() {
+        final String[] strings = SUPPLY.stream(g -> g.anyString(16, CHARS)).limit(5).toArray(String[]::new);
+        final Integer[] indices = SUPPLY.stream(g -> g.anyInt(1, 16)).limit(3).toArray(Integer[]::new);
+        return Stream.of(new NextCase("", 0, null, '\0', false),
+                         new NextCase(strings[0], 0, null, strings[0].charAt(0), true),
+                         new NextCase(strings[1], indices[0], null, strings[1].charAt(indices[0]), true),
+                         new NextCase(strings[2], indices[1], null, strings[2].charAt(indices[1]), true),
+                         new NextCase(strings[3], indices[2], null, strings[3].charAt(indices[2]), true),
+                         new NextCase(strings[4], 16, null, '\0', false));
     }
 
-    static Stream<PeekCase> peekCases() {
-        return Stream.of(new PeekCase("", 0),
-                         new PeekCase(SUPPLY.anyString(), Integer.MAX_VALUE),
-                         new PeekCase(SUPPLY.anyString(), 0),
-                         new PeekCase("more than 10 characters", 10));
+    static Stream<NextCase> nextCases() {
+        final char[] others = SUPPLY.anyString(3, OTHERS).toCharArray();
+        final String[] strings = SUPPLY.stream(g -> g.anyString(16, CHARS)).limit(6).toArray(String[]::new);
+        final Integer[] indices = SUPPLY.stream(g -> g.anyInt(1, 16)).limit(4).toArray(Integer[]::new);
+        return Stream.of(new NextCase("", 0, null, SUPPLY.anyChar(), false),
+                         new NextCase(strings[0], 0, null, strings[0].charAt(0), true),
+                         new NextCase(strings[1], 0, null, others[0], false),
+                         new NextCase(strings[2], indices[0], null, strings[2].charAt(indices[0]), true),
+                         new NextCase(strings[3], indices[1], null, others[1], false),
+                         new NextCase(strings[4], indices[2], null, strings[4].charAt(indices[2]), true),
+                         new NextCase(strings[5], indices[3], null, others[2], false),
+                         new NextCase(SUPPLY.anyString(16), 16, null, SUPPLY.anyChar(), false));
     }
 
-    @Test
-    final void new_Source_Null() {
-        assertThrows(NullPointerException.class, () -> new Cursor(null));
+    private static void verify(final NextCase given, final Exception caught) {
+        assertFalse(given.hasNext);
+        assertEquals(given.index, given.cursor.index());
+        if (caught instanceof IndexOutOfBoundsException) {
+            assertEquals(given.text.length(), given.cursor.index());
+        } else {
+            assertNotEquals(given.text.length(), given.cursor.index());
+        }
     }
 
     @ParameterizedTest
-    @MethodSource("anyMoreCases")
-    final void hasMore(final AnyMoreCase given) {
-        final boolean result = given.source().hasMore();
-        assertEquals(given.expected, result);
+    @MethodSource("nextSingleCases")
+    final void hasNext_any_single_char(final NextCase given) {
+        assertEquals(given.hasNext, given.cursor.hasNext());
     }
 
     @ParameterizedTest
-    @MethodSource("anyMoreCases")
-    final void failIfMore(final AnyMoreCase given) {
+    @MethodSource("nextCases")
+    final void hasNext_char(final NextCase given) {
+        assertEquals(given.hasNext, given.cursor.hasNext(given.character));
+    }
+
+    @ParameterizedTest
+    @MethodSource("nextCases")
+    final void next_Pattern(final NextCase given) {
         try {
-            given.source().failIfMore();
-            assertFalse(given.expected);
-        } catch (final IllegalArgumentException e) {
-            assertTrue(given.expected);
+            final String result = given.cursor.next(given.pattern());
+            assertTrue(given.hasNext);
+            assertEquals(given.string(), result);
+            assertEquals(given.index + result.length(), given.cursor.index());
+        } catch (final IllegalArgumentException | IndexOutOfBoundsException e) {
+            verify(given, e);
         }
     }
 
     @ParameterizedTest
-    @MethodSource("anyMoreCases")
-    final void failIfEOT(final AnyMoreCase given) {
+    @MethodSource("nextSingleCases")
+    final void peek_any_single_char(final NextCase given) {
         try {
-            given.source().failIfEOT();
-            assertTrue(given.expected);
-        } catch (final IllegalArgumentException e) {
-            assertFalse(given.expected);
+            final char result = given.cursor.peek();
+            assertTrue(given.hasNext);
+            assertEquals(given.character(), result);
+            assertEquals(given.index, given.cursor.index());
+        } catch (final IndexOutOfBoundsException e) {
+            verify(given, e);
         }
     }
 
     @ParameterizedTest
-    @MethodSource("peekCases")
-    final void peek(final PeekCase given) {
-        final Cursor cursor = given.source();
+    @MethodSource("nextCases")
+    final void peek_Pattern(final NextCase given) {
         try {
-            final char result = cursor.peek();
-            assertEquals(given.expected(), result);
-        } catch (final IllegalArgumentException e) {
-            assertNull(given.expected());
+            final String result = given.cursor.peek(given.pattern());
+            assertTrue(given.hasNext);
+            assertEquals(given.string(), result);
+            assertEquals(given.index, given.cursor.index());
+        } catch (final IllegalArgumentException | IndexOutOfBoundsException e) {
+            verify(given, e);
         }
-        assertEquals(given.index, cursor.index());
-    }
-
-    @Test
-    final void peek_Pattern() {
-        final Pattern pattern = Pattern.compile("[a-fA-F0-9]{4}");
-        final Cursor cursor = new Cursor("---01fe--A1b2---");
-        assertNull(cursor.peek(pattern));
-        assertEquals("01fe", cursor.skip(3).peek(pattern));
-        assertEquals("A1b2", cursor.skip(6).peek(pattern));
-        assertNull(cursor.skip(1).peek(pattern));
-        assertNull(cursor.skip(6).peek(pattern));
-        assertThrows(IndexOutOfBoundsException.class, () -> cursor.skip(1).peek(pattern));
     }
 
     @ParameterizedTest
-    @MethodSource("peekCases")
-    final void skip(final PeekCase given) {
-        final Cursor cursor = given.source();
-        final int expected = given.index + 1;
-        cursor.skip();
-        assertEquals(expected, cursor.index());
-    }
-
-    @Test
-    final void expect_EOT() {
-        final String text = SUPPLY.anyString();
-        final int index = text.length();
-        final Cursor cursor = new Cursor(text).skip(index);
-        final char sample = SUPPLY.anyChar();
-
+    @MethodSource("nextCases")
+    final void skip_char(final NextCase given) {
         try {
-            cursor.expect(sample);
-            fail("expected to fail - but index was %d -> %d".formatted(index, cursor.index()));
-        } catch (final IllegalArgumentException e) {
-            // as expected
+            final Cursor result = given.cursor.skip(given.character());
+            assertTrue(given.hasNext);
+            assertEquals(given.index + 1, given.cursor.index());
+            assertSame(given.cursor, result);
+        } catch (final IllegalArgumentException | IndexOutOfBoundsException e) {
+            verify(given, e);
         }
     }
 
-    @RepeatedTest(5)
-    final void expect_positive() {
-        final String text = SUPPLY.anyString(1, 32);
-        final int index = SUPPLY.anyInt(text.length());
-        final Cursor cursor = new Cursor(text).skip(index);
-        final char sample = text.charAt(index);
-
-        cursor.expect(sample);
-        assertEquals(index + 1, cursor.index());
-    }
-
-    @RepeatedTest(5)
-    final void expect_negative() {
-        final char sample = Generator.CHARACTERS.charAt(0);
-        final String text = SUPPLY.anyString(Generator.CHARACTERS.substring(1));
-        final int index = SUPPLY.anyInt(1 + text.length());
-        final Cursor cursor = new Cursor(text).skip(index);
-        assertThrows(IllegalArgumentException.class, () -> cursor.expect(sample));
-    }
-
-    @Test
-    final void skipWhitespace_positive() {
-        final String head = SUPPLY.anyString();
-        final int index = head.length();
-        final String text = head + SUPPLY.anyString(10, " \n\r\t");
-        final Cursor cursor = new Cursor(text).skip(index);
-
-        cursor.skipWhitespace();
-        assertEquals(index + 10, cursor.index());
-    }
-
-    @Test
-    final void skipWhitespace_negative() {
-        final String text = SUPPLY.anyString()
-                                  .replace(' ', '_');
-        final int index = SUPPLY.anyInt(text.length() + 1);
-        final Cursor cursor = new Cursor(text).skip(index);
-
-        cursor.skipWhitespace();
-        assertEquals(index, cursor.index());
-    }
-
-    @Test
-    final void peakUntil() {
-        final String head = SUPPLY.anyString(SUPPLY.anyInt(8), "abcdefg");
-        final String tail = SUPPLY.anyString(SUPPLY.anyInt(8), "abcdefg");
-        final String text = head + ' ' + tail;
-        final Cursor cursor = new Cursor(text);
-
-        assertEquals(head, cursor.peekUntil(c -> c == ' '));
-        cursor.skip(head.length())
-              .expect(' ');
-        assertEquals(tail, cursor.peekUntil(c -> c == ' '));
-        cursor.skip(tail.length());
-        assertFalse(cursor.hasMore());
-    }
-
-    @FunctionalInterface
-    interface SourceCase {
-
-        String text();
-
-        @SuppressWarnings("SameReturnValue")
-        default int index() {
-            return 0;
-        }
-
-        default Cursor source() {
-            return new Cursor(text()).skip(index());
+    @ParameterizedTest
+    @MethodSource("nextCases")
+    final void skip_Pattern(final NextCase given) {
+        try {
+            final Cursor result = given.cursor.skip(given.pattern());
+            assertTrue(given.hasNext);
+            assertEquals(given.index + 1, given.cursor.index());
+            assertSame(given.cursor, result);
+        } catch (final IllegalArgumentException | IndexOutOfBoundsException e) {
+            verify(given, e);
         }
     }
 
-    record PeekCase(String text, int index) implements SourceCase {
+    record NextCase(String text, int index, Cursor cursor, char character, boolean hasNext) {
 
-        PeekCase {
-            index = Integer.min(index, text.length());
+        NextCase {
+            try {
+                cursor = new Cursor(text).skipBy(index);
+            } catch (final IndexOutOfBoundsException e) {
+                throw new IllegalStateException("should not happen", e);
+            }
         }
 
-        Character expected() {
-            return (index < text.length()) ? text.charAt(index) : null;
+        final String string() {
+            return Character.toString(character);
         }
-    }
 
-    record AnyMoreCase(String text, int index, boolean expected) implements SourceCase {
-
-        AnyMoreCase {
-            index = Integer.min(index, text.length());
+        final Pattern pattern() {
+            return Pattern.compile(Pattern.quote(string()));
         }
     }
 }

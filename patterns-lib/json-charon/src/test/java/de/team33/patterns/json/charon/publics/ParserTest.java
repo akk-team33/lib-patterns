@@ -98,7 +98,7 @@ class ParserTest {
         try {
             final Json.Value result = Json.parse(given);
             fail("expected to fail - but was %s".formatted(result));
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException | IndexOutOfBoundsException e) {
             // as expected
         }
     }

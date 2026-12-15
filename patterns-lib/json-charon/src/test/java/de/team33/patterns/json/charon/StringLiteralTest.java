@@ -52,7 +52,7 @@ class StringLiteralTest {
             final String result = StringLiteral.parse(given.source());
             assertNotNull(given.plain);
             assertEquals(given.plain, result);
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException | IndexOutOfBoundsException e) {
             // e.printStackTrace();
             assertNull(given.plain);
             // -> as expected

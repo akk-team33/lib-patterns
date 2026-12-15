@@ -11,11 +11,12 @@ import java.util.regex.Pattern;
 
 final class Parser {
 
-    private static final String LIMIT_CHARS = ",}]";
-    private static final Pattern NUMBER =
-            Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
+    private static final Pattern WHITESPACE = Pattern.compile("\\s*");
+    private static final Pattern NUMBER = Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
     private static final Pattern NULL = Pattern.compile("null");
     private static final Pattern BOOLEAN = Pattern.compile("true|false");
+    private static final Pattern START_VALUE = Pattern.compile("[{\\[\"ntf0-9-]");
+    private static final Pattern EOT = Pattern.compile("$");
     private static final char COMMA = ',';
     private static final char COLON = ':';
 
@@ -25,20 +26,16 @@ final class Parser {
         this.cursor = new Cursor(source);
     }
 
-    private static boolean isLimitChar(final char c) {
-        return Character.isWhitespace(c) || (0 <= LIMIT_CHARS.indexOf(c));
-    }
-
     Json.Value parse() {
-        cursor.skipWhitespace();
+        cursor.skip(WHITESPACE);
         final Json.Value result = parseValue();
-        cursor.failIfMore();
+        cursor.peek(EOT);
         return result;
     }
 
     private Json.Value parseValue() {
-        final Json.Value result = parseValue(cursor.peek());
-        cursor.skipWhitespace();
+        final Json.Value result = parseValue(cursor.peek(START_VALUE).charAt(0));
+        cursor.skip(WHITESPACE);
         return result;
     }
 
@@ -54,26 +51,23 @@ final class Parser {
     }
 
     private Json.Value parseObject() {
-        cursor.expect('{')
-              .skipWhitespace();
+        cursor.skip('{').skip(WHITESPACE);
         final Map<String, Json.Value> stage = new LinkedHashMap<>();
-        if (cursor.hasMore() && '}' == cursor.peek()) {
-            cursor.skip();
-        } else {
+        if (!cursor.hasNext('}')) {
             parseObjectBody(stage);
-            cursor.expect('}');
         }
+        cursor.skip('}');
         return Json.value(stage);
     }
 
     private void parseObjectBody(final Map<? super String, ? super Json.Value> stage) {
-        char next = cursor.hasMore() ? COMMA : 0;
+        char next = cursor.hasNext() ? COMMA : 0;
         while (COMMA == next) {
             parseMember(stage);
             next = cursor.peek();
             if (COMMA == next) {
                 cursor.skip()
-                      .skipWhitespace();
+                      .skip(WHITESPACE);
             }
         }
     }
@@ -82,8 +76,8 @@ final class Parser {
         final Json.Value next = parseValue();
         if (next.isString()) {
             final String name = next.asString();
-            cursor.expect(COLON)
-                  .skipWhitespace();
+            cursor.skip(COLON)
+                  .skip(WHITESPACE);
             final Json.Value value = parseValue();
             stage.put(name, value);
         } else {
@@ -93,25 +87,23 @@ final class Parser {
     }
 
     private Json.Value parseArray() {
-        cursor.expect('[').skipWhitespace();
         final Buffer<Json.Value> buffer = Buffer.empty();
-        if (cursor.hasMore() && ']' == cursor.peek()) {
-            cursor.skip();
-        } else {
+        cursor.skip('[').skip(WHITESPACE);
+        if (!cursor.hasNext(']')) {
             parseArrayBody(buffer);
-            cursor.expect(']');
         }
+        cursor.skip(']');
         return Json.value(FinalList.by(buffer));
     }
 
     private void parseArrayBody(final Buffer<? super Json.Value> buffer) {
-        char next = cursor.hasMore() ? COMMA : 0;
+        char next = cursor.hasNext() ? COMMA : 0;
         while (COMMA == next) {
             buffer.add(parseValue());
             next = cursor.peek();
             if (COMMA == next) {
                 cursor.skip()
-                      .skipWhitespace();
+                      .skip(WHITESPACE);
             }
         }
     }
@@ -122,31 +114,18 @@ final class Parser {
 
     @SuppressWarnings("SameReturnValue")
     private Json.Value parseNull() {
-        final String candidate = cursor.peekUntil(Parser::isLimitChar);
-        if (NULL.matcher(candidate).matches()) {
-            cursor.skip(candidate.length());
-            return Json.NULL;
-        }
-        throw new IllegalArgumentException(
-                "expected null - but was %s".formatted(candidate));
+        cursor.skip(NULL);
+        return Json.NULL;
     }
 
     private Json.Value parseBoolean() {
-        final String candidate = cursor.peekUntil(Parser::isLimitChar);
-        if (BOOLEAN.matcher(candidate).matches()) {
-            cursor.skip(candidate.length());
-            return Json.value("true".equals(candidate));
-        }
-        throw new IllegalArgumentException("expected one of {true, false} - but was %s".formatted(candidate));
+        final String candidate = cursor.next(BOOLEAN);
+        return Json.value("true".equals(candidate));
     }
 
     private Json.Value parseNumber() {
-        final String candidate = cursor.peekUntil(Parser::isLimitChar);
-        if (NUMBER.matcher(candidate).matches()) {
-            final BigDecimal number = new BigDecimal(candidate);
-            cursor.skip(candidate.length());
-            return Json.value(number);
-        }
-        throw new IllegalArgumentException("expected Json number - but was %s".formatted(candidate));
+        final String candidate = cursor.next(NUMBER);
+        final BigDecimal number = new BigDecimal(candidate);
+        return Json.value(number);
     }
 }

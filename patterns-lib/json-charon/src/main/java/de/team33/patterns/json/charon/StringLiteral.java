@@ -26,9 +26,7 @@ final class StringLiteral {
 
     static String parse(final Cursor cursor) {
         final StringBuilder body = new StringBuilder();
-        char next = cursor.expect('"')
-                          .failIfEOT()
-                          .peek();
+        char next = cursor.skip('"').peek();
         while (next != '"') {
             cursor.skip();
             if ('\\' == next) {
@@ -38,7 +36,7 @@ final class StringLiteral {
                     final String hex = Optional.ofNullable(cursor.peek(UTF16_SEQUENCE))
                                                .orElseThrow(() -> new IllegalArgumentException(
                                                        "Expected an utf-16 sequence"));
-                    cursor.skip(hex.length());
+                    cursor.skipBy(hex.length());
                     @SuppressWarnings("NumericCastThatLosesPrecision")
                     final char plain = (char) Integer.parseInt(hex, 16);
                     body.append(plain);
@@ -51,7 +49,7 @@ final class StringLiteral {
             } else {
                 body.append(next);
             }
-            next = cursor.failIfEOT().peek();
+            next = cursor.peek();
         }
         cursor.skip();
         return body.toString();

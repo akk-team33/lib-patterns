@@ -1,10 +1,13 @@
 package de.team33.patterns.json.charon.temp;
 
 import java.util.Objects;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class Cursor {
+
+    private static final Pattern LINE_BREAK = Pattern.compile("\\r\\n?|\\n");
 
     private final String text;
     private int index;
@@ -18,101 +21,214 @@ public class Cursor {
         this.index = index;
     }
 
+    private String toMessage(final String head) {
+        return state().toMessage(head);
+    }
+
+    private String toEOTMessage(final String head) {
+        return toMessage("Premature end of text - " + head);
+    }
+
+    /**
+     * Returns the text underlying <em>this</em> cursor.
+     */
+    @SuppressWarnings("unused")
+    final String text() {
+        return text;
+    }
+
+    /**
+     * Returns <em>this</em> cursor's current index.
+     */
     public final int index() {
         return index;
     }
 
-    public final boolean hasMore() {
+    /**
+     * Returns <em>this</em> cursor's current {@link State}.
+     */
+    @SuppressWarnings("WeakerAccess")
+    public final State state() {
+        return state(LINE_BREAK.matcher(text));
+    }
+
+    private State state(final Matcher lineBreak) {
+        int rowIndex = 0;
+        int lastLineEnd = 0;
+        while (lineBreak.find() && lineBreak.end() <= index) {
+            rowIndex += 1;
+            lastLineEnd = lineBreak.end();
+        }
+        return new State(text, index, rowIndex, index - lastLineEnd);
+    }
+
+    /**
+     * Determines whether <em>this</em> cursor currently provides at least one next character.
+     */
+    public final boolean hasNext() {
         return index < text.length();
     }
 
     /**
-     * Returns <em>this</em> {@link Cursor}.
+     * Determines whether <em>this</em> cursor currently provides the given <em>token</em>.
      */
-    @SuppressWarnings("UnusedReturnValue")
-    public final Cursor failIfMore() {
-        if (hasMore()) {
-            throw new IllegalArgumentException(
-                    "expected end of source text at index %d".formatted(index));
-        }
-        return this;
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
+    public final boolean hasNext(final char token) {
+        return hasNext() && (token == text.charAt(index));
     }
 
     /**
-     * Returns <em>this</em> {@link Cursor}.
+     * Returns the <em>next fragment currently provided</em>* by <em>this</em> cursor
+     * that matches the given <em>pattern</em> and sets <em>this</em> cursor's index
+     * immediately behind the found fragment.
+     * <p>
+     * *The <em>next fragment currently provided</em> always begins at the cursor's current index.
+     *
+     * @throws IllegalArgumentException  if the <em>next fragment currently provided</em> does not match the
+     *                                   <em>pattern</em>.
+     * @throws IndexOutOfBoundsException if the underlying text ends prematurely.
      */
-    public final Cursor failIfEOT() {
-        if (!hasMore()) {
-            throw new IllegalArgumentException(
-                    "unexpected end of source text at index %d".formatted(index));
-        }
-        return this;
+    public final String next(final Pattern pattern) {
+        final String result = peek(pattern);
+        skipBy(result.length());
+        return result;
     }
 
+    /**
+     * Returns the <em>next single character currently provided</em>* by <em>this</em> cursor. No side effects.
+     * <p>
+     * *The <em>next single character currently provided</em> is the character at the cursor's current index.
+     *
+     * @throws IndexOutOfBoundsException if the underlying text ends prematurely.
+     */
     public final char peek() {
-        return failIfEOT().text.charAt(index);
+        if (hasNext()) {
+            return text.charAt(index);
+        } else {
+            throw new IndexOutOfBoundsException(toEOTMessage("expected at least one more character"));
+        }
     }
 
-    @SuppressWarnings("ReturnOfNull")
+    /**
+     * Returns the <em>next fragment currently provided</em>* by <em>this</em> cursor
+     * that matches the given <em>pattern</em>. No side effects.
+     * <p>
+     * *The <em>next fragment currently provided</em> always begins at the cursor's current index.
+     *
+     * @throws IllegalArgumentException  if the <em>next fragment currently provided</em> does not match the
+     *                                   <em>pattern</em>.
+     * @throws IndexOutOfBoundsException if the underlying text ends prematurely.
+     */
     public final String peek(final Pattern pattern) {
-        final Matcher matcher = pattern.matcher(text.substring(index));
-        return matcher.lookingAt() ? matcher.group() : null;
+        return peek(nextMatcher(pattern), () -> "expected %s".formatted(pattern));
+    }
+
+    private String peek(final Matcher matcher, final Supplier<String> messageHead) {
+        if (matcher.lookingAt()) {
+            return matcher.group();
+        } else if (matcher.hitEnd()) {
+            throw new IndexOutOfBoundsException(toEOTMessage(messageHead.get()));
+        } else {
+            throw new IllegalArgumentException(toMessage(messageHead.get()));
+        }
     }
 
     /**
      * Returns <em>this</em> {@link Cursor}.
      */
     public final Cursor skip() {
-        return skip(1);
+        return skipBy(1);
     }
 
     /**
      * Returns <em>this</em> {@link Cursor}.
      */
-    public final Cursor skip(final int offset) {
+    public final Cursor skipBy(final int offset) {
         index += offset;
         return this;
     }
 
     /**
-     * Returns <em>this</em> {@link Cursor}.
+     * Moves <em>this</em> cursor's index to the position immediately behind the <em>current text fragment</em>*,
+     * which must match the given <em>token</em>.
+     * <p>
+     * *The <em>current text fragment</em> always begins at the cursor's current index.
+     *
+     * @return <em>this</em> cursor.
+     * @throws IllegalArgumentException  if the <em>current text fragment</em> does not match the <em>token</em>.
+     * @throws IndexOutOfBoundsException if the underlying text ends prematurely.
      */
-    public final Cursor expect(final char expected) {
-        final char c = failIfEOT().peek();
-        if (expected == c) {
-            return skip();
+    public final Cursor skip(final char token) {
+        if (!hasNext()) {
+            throw new IndexOutOfBoundsException(toEOTMessage("expected '%c'".formatted(token)));
+        } else if (text.charAt(index) != token) {
+            throw new IllegalArgumentException(toMessage("expected '%c'".formatted(token)));
         } else {
-            throw new IllegalArgumentException(
-                    "expected '%c' - but was '%c' at index %d".formatted(expected, c, index));
+            index += 1;
+            return this;
         }
     }
 
     /**
-     * Returns <em>this</em> {@link Cursor}.
+     * Moves <em>this</em> cursor's index to the position immediately behind the <em>current text fragment</em>*,
+     * which must match the given <em>pattern</em>.
+     * <p>
+     * *The <em>current text fragment</em> always begins at the cursor's current index.
+     *
+     * @return <em>this</em> cursor.
+     * @throws IllegalArgumentException  if the <em>current text fragment</em> does not match the <em>pattern</em>.
+     * @throws IndexOutOfBoundsException if the underlying text ends prematurely.
      */
     @SuppressWarnings("UnusedReturnValue")
-    public final Cursor skipWhitespace() {
-        while (hasMore() && Character.isWhitespace(peek())) {
-            skip();
+    public final Cursor skip(final Pattern pattern) {
+        return skip(nextMatcher(pattern), () -> "expected %s".formatted(pattern));
+    }
+
+    private Cursor skip(final Matcher matcher, final Supplier<String> message) {
+        if (matcher.lookingAt()) {
+            index = matcher.end();
+            return this;
+        } else if (matcher.hitEnd()) {
+            throw new IndexOutOfBoundsException(toEOTMessage(message.get()));
+        } else {
+            throw new IllegalArgumentException(toMessage(message.get()));
         }
-        return this;
     }
 
-    public final String peekUntil(final CharPredicate predicate) {
-        final Cursor fork = fork();
-        while (fork.hasMore() && !predicate.test(fork.peek())) {
-            fork.skip();
+    private Matcher nextMatcher(final Pattern pattern) {
+        return pattern.matcher(text).region(index, text.length());
+    }
+
+    /**
+     * Represents a snapshot of a cursor's state.
+     *
+     * @param text     The underlying text.
+     * @param index    The current index position.
+     * @param rowIndex The current row index of the current index position.
+     * @param colIndex The current column index of the current index position.
+     */
+    public record State(String text, int index, int rowIndex, int colIndex) {
+
+        private static final Pattern SUBTEXT = Pattern.compile(".{0,14}");
+        private static final String MESSAGE = "%s%n" +
+                                              "    found:  %s%n" +
+                                              "    row:    %d%n" +
+                                              "    column: %d%n";
+
+        @SuppressWarnings("MagicNumber")
+        private static String subtext(final String text, final int index) {
+            final Matcher matcher = SUBTEXT.matcher(text)
+                                           .region(index, text.length());
+            if (matcher.lookingAt()) {
+                final String result = matcher.group();
+                return result.length() < 14 ? result + "[␃]" : result.substring(0, 13) + "[…]";
+            } else {
+                throw new IllegalStateException("should not happen");
+            }
         }
-        return text.substring(index, fork.index);
-    }
 
-    private Cursor fork() {
-        return new Cursor(text, index);
-    }
-
-    @FunctionalInterface
-    public interface CharPredicate {
-
-        boolean test(char c);
+        final String toMessage(final String head) {
+            return MESSAGE.formatted(head, subtext(text, index), rowIndex, colIndex);
+        }
     }
 }
