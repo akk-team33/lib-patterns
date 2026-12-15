@@ -9,6 +9,8 @@ import java.util.regex.Pattern;
 final class StringLiteral {
 
     private static final Pattern UTF16_SEQUENCE = Pattern.compile("[a-fA-F0-9]{4}");
+    private static final Pattern PLAIN_CHARS = Pattern.compile("[^\\\\\"]+");
+    private static final Pattern ESC_CHAR = Pattern.compile("[\\\\\"bfnrtu]");
 
     private StringLiteral() {
     }
@@ -25,43 +27,12 @@ final class StringLiteral {
     }
 
     static String parse(final Cursor cursor) {
-        final StringBuilder body = new StringBuilder();
-        char next = cursor.skip('"').peek();
-        while (next != '"') {
-            cursor.skip();
-            if ('\\' == next) {
-                final char symbol = cursor.peek();
-                if ('u' == symbol) {
-                    cursor.skip();
-                    final String hex = Optional.ofNullable(cursor.peek(UTF16_SEQUENCE))
-                                               .orElseThrow(() -> new IllegalArgumentException(
-                                                       "Expected an utf-16 sequence"));
-                    cursor.skipBy(hex.length());
-                    @SuppressWarnings("NumericCastThatLosesPrecision")
-                    final char plain = (char) Integer.parseInt(hex, 16);
-                    body.append(plain);
-                } else {
-                    final char plain = mappingSymbol(symbol).map(EscapeMapping::plain)
-                                                            .orElseThrow(() -> parseException(cursor.index() - 1, symbol));
-                    cursor.skip();
-                    body.append(plain);
-                }
-            } else {
-                body.append(next);
-            }
-            next = cursor.peek();
-        }
-        cursor.skip();
-        return body.toString();
+        return new Parser(cursor).parse();
     }
 
-    private static IllegalArgumentException parseException(final int index, final char symbol) {
-        return new IllegalArgumentException(
-                "unexpected escape sequence: '\\%c' at index %d".formatted(symbol, index));
-    }
-
-    private static Optional<EscapeMapping> mappingSymbol(final char symbol) {
-        return EscapeMapping.VALUES.findAny(value -> symbol == value.symbol);
+    private static EscapeMapping mapping(final char symbol) {
+        return EscapeMapping.VALUES.findAny(value -> symbol == value.symbol)
+                                   .orElseThrow(() -> new IllegalStateException("Unexpected symbol: " + symbol));
     }
 
     private static Optional<EscapeMapping> mappingPlain(final char plain) {
@@ -94,6 +65,55 @@ final class StringLiteral {
 
         final String escaped() {
             return "\\" + symbol;
+        }
+    }
+
+    private static final class Parser {
+
+        private final StringBuilder builder;
+        private final Cursor cursor;
+
+        private Parser(final Cursor cursor) {
+            this.builder = new StringBuilder();
+            this.cursor = cursor;
+        }
+
+        private String parse() {
+            char peeked = cursor.skip('"').peek();
+            while (peeked != '"') {
+                if ('\\' == peeked) {
+                    parseEsc();
+                } else {
+                    parsePlain();
+                }
+                peeked = cursor.peek();
+            }
+            cursor.skip();
+            return builder.toString();
+        }
+
+        private void parseEsc() {
+            parseEsc(cursor.skip('\\')
+                           .next(ESC_CHAR)
+                           .charAt(0));
+        }
+
+        private void parseEsc(final char symbol) {
+            if ('u' == symbol) {
+                builder.append(parseUTF16());
+            } else {
+                builder.append(mapping(symbol).plain());
+            }
+        }
+
+        @SuppressWarnings("MagicNumber")
+        private char parseUTF16() {
+            final String hex = cursor.next(UTF16_SEQUENCE);
+            return (char) Short.parseShort(hex, 16);
+        }
+
+        private void parsePlain() {
+            builder.append(cursor.next(PLAIN_CHARS));
         }
     }
 }
