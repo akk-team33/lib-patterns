@@ -18,10 +18,10 @@ final class Parser {
     private static final char COMMA = ',';
     private static final char COLON = ':';
 
-    private final Source source;
+    private final Cursor cursor;
 
     Parser(final String source) {
-        this.source = new Source(source);
+        this.cursor = new Cursor(source);
     }
 
     private static boolean isLimitChar(final char c) {
@@ -29,15 +29,15 @@ final class Parser {
     }
 
     Json.Value parse() {
-        source.skipWhitespace();
+        cursor.skipWhitespace();
         final Json.Value result = parseValue();
-        source.failIfMore();
+        cursor.failIfMore();
         return result;
     }
 
     private Json.Value parseValue() {
-        final Json.Value result = parseValue(source.peek());
-        source.skipWhitespace();
+        final Json.Value result = parseValue(cursor.peek());
+        cursor.skipWhitespace();
         return result;
     }
 
@@ -53,25 +53,25 @@ final class Parser {
     }
 
     private Json.Value parseObject() {
-        source.expect('{')
+        cursor.expect('{')
               .skipWhitespace();
         final Map<String, Json.Value> stage = new LinkedHashMap<>();
-        if (source.hasMore() && '}' == source.peek()) {
-            source.skip();
+        if (cursor.hasMore() && '}' == cursor.peek()) {
+            cursor.skip();
         } else {
             parseObjectBody(stage);
-            source.expect('}');
+            cursor.expect('}');
         }
         return Json.value(stage);
     }
 
     private void parseObjectBody(final Map<? super String, ? super Json.Value> stage) {
-        char next = source.hasMore() ? COMMA : 0;
+        char next = cursor.hasMore() ? COMMA : 0;
         while (COMMA == next) {
             parseMember(stage);
-            next = source.peek();
+            next = cursor.peek();
             if (COMMA == next) {
-                source.skip()
+                cursor.skip()
                       .skipWhitespace();
             }
         }
@@ -81,7 +81,7 @@ final class Parser {
         final Json.Value next = parseValue();
         if (next.isString()) {
             final String name = next.asString();
-            source.expect(COLON)
+            cursor.expect(COLON)
                   .skipWhitespace();
             final Json.Value value = parseValue();
             stage.put(name, value);
@@ -92,38 +92,38 @@ final class Parser {
     }
 
     private Json.Value parseArray() {
-        source.expect('[').skipWhitespace();
+        cursor.expect('[').skipWhitespace();
         final Buffer<Json.Value> buffer = Buffer.empty();
-        if (source.hasMore() && ']' == source.peek()) {
-            source.skip();
+        if (cursor.hasMore() && ']' == cursor.peek()) {
+            cursor.skip();
         } else {
             parseArrayBody(buffer);
-            source.expect(']');
+            cursor.expect(']');
         }
         return Json.value(FinalList.by(buffer));
     }
 
     private void parseArrayBody(final Buffer<? super Json.Value> buffer) {
-        char next = source.hasMore() ? COMMA : 0;
+        char next = cursor.hasMore() ? COMMA : 0;
         while (COMMA == next) {
             buffer.add(parseValue());
-            next = source.peek();
+            next = cursor.peek();
             if (COMMA == next) {
-                source.skip()
+                cursor.skip()
                       .skipWhitespace();
             }
         }
     }
 
     private Json.Value parseString() {
-        return Json.value(StringLiteral.parse(source));
+        return Json.value(StringLiteral.parse(cursor));
     }
 
     @SuppressWarnings("SameReturnValue")
     private Json.Value parseNull() {
-        final String candidate = source.peekUntil(Parser::isLimitChar);
+        final String candidate = cursor.peekUntil(Parser::isLimitChar);
         if (NULL.matcher(candidate).matches()) {
-            source.skip(candidate.length());
+            cursor.skip(candidate.length());
             return Json.NULL;
         }
         throw new IllegalArgumentException(
@@ -131,19 +131,19 @@ final class Parser {
     }
 
     private Json.Value parseBoolean() {
-        final String candidate = source.peekUntil(Parser::isLimitChar);
+        final String candidate = cursor.peekUntil(Parser::isLimitChar);
         if (BOOLEAN.matcher(candidate).matches()) {
-            source.skip(candidate.length());
+            cursor.skip(candidate.length());
             return Json.value("true".equals(candidate));
         }
         throw new IllegalArgumentException("expected one of {true, false} - but was %s".formatted(candidate));
     }
 
     private Json.Value parseNumber() {
-        final String candidate = source.peekUntil(Parser::isLimitChar);
+        final String candidate = cursor.peekUntil(Parser::isLimitChar);
         if (NUMBER.matcher(candidate).matches()) {
             final BigDecimal number = new BigDecimal(candidate);
-            source.skip(candidate.length());
+            cursor.skip(candidate.length());
             return Json.value(number);
         }
         throw new IllegalArgumentException("expected Json number - but was %s".formatted(candidate));

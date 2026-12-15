@@ -23,36 +23,36 @@ final class StringLiteral {
         return result.append('"').toString();
     }
 
-    static String parse(final Source source) {
+    static String parse(final Cursor cursor) {
         final StringBuilder body = new StringBuilder();
-        char next = source.expect('"')
+        char next = cursor.expect('"')
                           .failIfEOT()
                           .peek();
         while (next != '"') {
-            source.skip();
+            cursor.skip();
             if ('\\' == next) {
-                final char symbol = source.peek();
+                final char symbol = cursor.peek();
                 if ('u' == symbol) {
-                    source.skip();
-                    final String hex = Optional.ofNullable(source.peek(UTF16_SEQUENCE))
+                    cursor.skip();
+                    final String hex = Optional.ofNullable(cursor.peek(UTF16_SEQUENCE))
                                                .orElseThrow(() -> new IllegalArgumentException(
                                                        "Expected an utf-16 sequence"));
-                    source.skip(hex.length());
+                    cursor.skip(hex.length());
                     @SuppressWarnings("NumericCastThatLosesPrecision")
                     final char plain = (char) Integer.parseInt(hex, 16);
                     body.append(plain);
                 } else {
                     final char plain = mappingSymbol(symbol).map(EscapeMapping::plain)
-                                                            .orElseThrow(() -> parseException(source.index() - 1, symbol));
-                    source.skip();
+                                                            .orElseThrow(() -> parseException(cursor.index() - 1, symbol));
+                    cursor.skip();
                     body.append(plain);
                 }
             } else {
                 body.append(next);
             }
-            next = source.failIfEOT().peek();
+            next = cursor.failIfEOT().peek();
         }
-        source.skip();
+        cursor.skip();
         return body.toString();
     }
 

@@ -68,8 +68,8 @@ class StringLiteralTest {
             this("\"" + plain + "\"", plain);
         }
 
-        final Source source() {
-            return new Source(quoted);
+        final Cursor source() {
+            return new Cursor(quoted);
         }
     }
 }

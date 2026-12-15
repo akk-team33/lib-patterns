@@ -4,16 +4,16 @@ import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-class Source {
+class Cursor {
 
     private final String text;
     private int index;
 
-    Source(final String text) {
+    Cursor(final String text) {
         this(text, 0);
     }
 
-    private Source(final String text, final int index) {
+    private Cursor(final String text, final int index) {
         this.text = Objects.requireNonNull(text);
         this.index = index;
     }
@@ -27,10 +27,10 @@ class Source {
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursor}.
      */
     @SuppressWarnings("UnusedReturnValue")
-    final Source failIfMore() {
+    final Cursor failIfMore() {
         if (hasMore()) {
             throw new IllegalArgumentException(
                     "expected end of source text at index %d".formatted(index));
@@ -39,9 +39,9 @@ class Source {
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursor}.
      */
-    final Source failIfEOT() {
+    final Cursor failIfEOT() {
         if (!hasMore()) {
             throw new IllegalArgumentException(
                     "unexpected end of source text at index %d".formatted(index));
@@ -60,24 +60,24 @@ class Source {
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursor}.
      */
-    final Source skip() {
+    final Cursor skip() {
         return skip(1);
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursor}.
      */
-    final Source skip(final int offset) {
+    final Cursor skip(final int offset) {
         index += offset;
         return this;
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursor}.
      */
-    final Source expect(final char expected) {
+    final Cursor expect(final char expected) {
         final char c = failIfEOT().peek();
         if (expected == c) {
             return skip();
@@ -88,10 +88,10 @@ class Source {
     }
 
     /**
-     * Returns <em>this</em> {@link Source}.
+     * Returns <em>this</em> {@link Cursor}.
      */
     @SuppressWarnings("UnusedReturnValue")
-    final Source skipWhitespace() {
+    final Cursor skipWhitespace() {
         while (hasMore() && Character.isWhitespace(peek())) {
             skip();
         }
@@ -99,15 +99,15 @@ class Source {
     }
 
     final String peekUntil(final CharPredicate predicate) {
-        final Source fork = fork();
+        final Cursor fork = fork();
         while (fork.hasMore() && !predicate.test(fork.peek())) {
             fork.skip();
         }
         return text.substring(index, fork.index);
     }
 
-    private Source fork() {
-        return new Source(text, index);
+    private Cursor fork() {
+        return new Cursor(text, index);
     }
 
     @FunctionalInterface

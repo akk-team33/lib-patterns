@@ -12,7 +12,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class SourceTest {
+class CursorTest {
 
     private static final Supply SUPPLY = new Supply();
 
@@ -31,7 +31,7 @@ class SourceTest {
 
     @Test
     final void new_Source_Null() {
-        assertThrows(NullPointerException.class, () -> new Source(null));
+        assertThrows(NullPointerException.class, () -> new Cursor(null));
     }
 
     @ParameterizedTest
@@ -66,47 +66,47 @@ class SourceTest {
     @ParameterizedTest
     @MethodSource("peekCases")
     final void peek(final PeekCase given) {
-        final Source source = given.source();
+        final Cursor cursor = given.source();
         try {
-            final char result = source.peek();
+            final char result = cursor.peek();
             assertEquals(given.expected(), result);
         } catch (final IllegalArgumentException e) {
             assertNull(given.expected());
         }
-        assertEquals(given.index, source.index());
+        assertEquals(given.index, cursor.index());
     }
 
     @Test
     final void peek_Pattern() {
         final Pattern pattern = Pattern.compile("[a-fA-F0-9]{4}");
-        final Source source = new Source("---01fe--A1b2---");
-        assertNull(source.peek(pattern));
-        assertEquals("01fe", source.skip(3).peek(pattern));
-        assertEquals("A1b2", source.skip(6).peek(pattern));
-        assertNull(source.skip(1).peek(pattern));
-        assertNull(source.skip(6).peek(pattern));
-        assertThrows(IndexOutOfBoundsException.class, () -> source.skip(1).peek(pattern));
+        final Cursor cursor = new Cursor("---01fe--A1b2---");
+        assertNull(cursor.peek(pattern));
+        assertEquals("01fe", cursor.skip(3).peek(pattern));
+        assertEquals("A1b2", cursor.skip(6).peek(pattern));
+        assertNull(cursor.skip(1).peek(pattern));
+        assertNull(cursor.skip(6).peek(pattern));
+        assertThrows(IndexOutOfBoundsException.class, () -> cursor.skip(1).peek(pattern));
     }
 
     @ParameterizedTest
     @MethodSource("peekCases")
     final void skip(final PeekCase given) {
-        final Source source = given.source();
+        final Cursor cursor = given.source();
         final int expected = given.index + 1;
-        source.skip();
-        assertEquals(expected, source.index());
+        cursor.skip();
+        assertEquals(expected, cursor.index());
     }
 
     @Test
     final void expect_EOT() {
         final String text = SUPPLY.anyString();
         final int index = text.length();
-        final Source source = new Source(text).skip(index);
+        final Cursor cursor = new Cursor(text).skip(index);
         final char sample = SUPPLY.anyChar();
 
         try {
-            source.expect(sample);
-            fail("expected to fail - but index was %d -> %d".formatted(index, source.index()));
+            cursor.expect(sample);
+            fail("expected to fail - but index was %d -> %d".formatted(index, cursor.index()));
         } catch (final IllegalArgumentException e) {
             // as expected
         }
@@ -116,11 +116,11 @@ class SourceTest {
     final void expect_positive() {
         final String text = SUPPLY.anyString(1, 32);
         final int index = SUPPLY.anyInt(text.length());
-        final Source source = new Source(text).skip(index);
+        final Cursor cursor = new Cursor(text).skip(index);
         final char sample = text.charAt(index);
 
-        source.expect(sample);
-        assertEquals(index + 1, source.index());
+        cursor.expect(sample);
+        assertEquals(index + 1, cursor.index());
     }
 
     @RepeatedTest(5)
@@ -128,8 +128,8 @@ class SourceTest {
         final char sample = Generator.CHARACTERS.charAt(0);
         final String text = SUPPLY.anyString(Generator.CHARACTERS.substring(1));
         final int index = SUPPLY.anyInt(1 + text.length());
-        final Source source = new Source(text).skip(index);
-        assertThrows(IllegalArgumentException.class, () -> source.expect(sample));
+        final Cursor cursor = new Cursor(text).skip(index);
+        assertThrows(IllegalArgumentException.class, () -> cursor.expect(sample));
     }
 
     @Test
@@ -137,10 +137,10 @@ class SourceTest {
         final String head = SUPPLY.anyString();
         final int index = head.length();
         final String text = head + SUPPLY.anyString(10, " \n\r\t");
-        final Source source = new Source(text).skip(index);
+        final Cursor cursor = new Cursor(text).skip(index);
 
-        source.skipWhitespace();
-        assertEquals(index + 10, source.index());
+        cursor.skipWhitespace();
+        assertEquals(index + 10, cursor.index());
     }
 
     @Test
@@ -148,10 +148,10 @@ class SourceTest {
         final String text = SUPPLY.anyString()
                                   .replace(' ', '_');
         final int index = SUPPLY.anyInt(text.length() + 1);
-        final Source source = new Source(text).skip(index);
+        final Cursor cursor = new Cursor(text).skip(index);
 
-        source.skipWhitespace();
-        assertEquals(index, source.index());
+        cursor.skipWhitespace();
+        assertEquals(index, cursor.index());
     }
 
     @Test
@@ -159,14 +159,14 @@ class SourceTest {
         final String head = SUPPLY.anyString(SUPPLY.anyInt(8), "abcdefg");
         final String tail = SUPPLY.anyString(SUPPLY.anyInt(8), "abcdefg");
         final String text = head + ' ' + tail;
-        final Source source = new Source(text);
+        final Cursor cursor = new Cursor(text);
 
-        assertEquals(head, source.peekUntil(c -> c == ' '));
-        source.skip(head.length())
+        assertEquals(head, cursor.peekUntil(c -> c == ' '));
+        cursor.skip(head.length())
               .expect(' ');
-        assertEquals(tail, source.peekUntil(c -> c == ' '));
-        source.skip(tail.length());
-        assertFalse(source.hasMore());
+        assertEquals(tail, cursor.peekUntil(c -> c == ' '));
+        cursor.skip(tail.length());
+        assertFalse(cursor.hasMore());
     }
 
     @FunctionalInterface
@@ -179,8 +179,8 @@ class SourceTest {
             return 0;
         }
 
-        default Source source() {
-            return new Source(text()).skip(index());
+        default Cursor source() {
+            return new Cursor(text()).skip(index());
         }
     }
 
