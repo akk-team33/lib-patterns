@@ -1,15 +1,15 @@
-package de.team33.patterns.json.charon;
+package de.team33.patterns.json.charon.temp;
 
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-class Cursor {
+public class Cursor {
 
     private final String text;
     private int index;
 
-    Cursor(final String text) {
+    public Cursor(final String text) {
         this(text, 0);
     }
 
@@ -18,11 +18,11 @@ class Cursor {
         this.index = index;
     }
 
-    final int index() {
+    public final int index() {
         return index;
     }
 
-    final boolean hasMore() {
+    public final boolean hasMore() {
         return index < text.length();
     }
 
@@ -30,7 +30,7 @@ class Cursor {
      * Returns <em>this</em> {@link Cursor}.
      */
     @SuppressWarnings("UnusedReturnValue")
-    final Cursor failIfMore() {
+    public final Cursor failIfMore() {
         if (hasMore()) {
             throw new IllegalArgumentException(
                     "expected end of source text at index %d".formatted(index));
@@ -41,7 +41,7 @@ class Cursor {
     /**
      * Returns <em>this</em> {@link Cursor}.
      */
-    final Cursor failIfEOT() {
+    public final Cursor failIfEOT() {
         if (!hasMore()) {
             throw new IllegalArgumentException(
                     "unexpected end of source text at index %d".formatted(index));
@@ -49,12 +49,12 @@ class Cursor {
         return this;
     }
 
-    final char peek() {
+    public final char peek() {
         return failIfEOT().text.charAt(index);
     }
 
     @SuppressWarnings("ReturnOfNull")
-    final String peek(final Pattern pattern) {
+    public final String peek(final Pattern pattern) {
         final Matcher matcher = pattern.matcher(text.substring(index));
         return matcher.lookingAt() ? matcher.group() : null;
     }
@@ -62,14 +62,14 @@ class Cursor {
     /**
      * Returns <em>this</em> {@link Cursor}.
      */
-    final Cursor skip() {
+    public final Cursor skip() {
         return skip(1);
     }
 
     /**
      * Returns <em>this</em> {@link Cursor}.
      */
-    final Cursor skip(final int offset) {
+    public final Cursor skip(final int offset) {
         index += offset;
         return this;
     }
@@ -77,7 +77,7 @@ class Cursor {
     /**
      * Returns <em>this</em> {@link Cursor}.
      */
-    final Cursor expect(final char expected) {
+    public final Cursor expect(final char expected) {
         final char c = failIfEOT().peek();
         if (expected == c) {
             return skip();
@@ -91,14 +91,14 @@ class Cursor {
      * Returns <em>this</em> {@link Cursor}.
      */
     @SuppressWarnings("UnusedReturnValue")
-    final Cursor skipWhitespace() {
+    public final Cursor skipWhitespace() {
         while (hasMore() && Character.isWhitespace(peek())) {
             skip();
         }
         return this;
     }
 
-    final String peekUntil(final CharPredicate predicate) {
+    public final String peekUntil(final CharPredicate predicate) {
         final Cursor fork = fork();
         while (fork.hasMore() && !predicate.test(fork.peek())) {
             fork.skip();
@@ -111,7 +111,7 @@ class Cursor {
     }
 
     @FunctionalInterface
-    interface CharPredicate {
+    public interface CharPredicate {
 
         boolean test(char c);
     }

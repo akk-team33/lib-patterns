@@ -1,6 +1,7 @@
 package de.team33.patterns.json.charon;
 
 import de.team33.patterns.collection.mneme.FinalList;
+import de.team33.patterns.json.charon.temp.Cursor;
 import de.team33.patterns.streamable.galatea.Buffer;
 
 import java.math.BigDecimal;
