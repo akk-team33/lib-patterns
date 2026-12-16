@@ -26,7 +26,7 @@ final class StringLiteral {
         return result.append('"').toString();
     }
 
-    static String parse(final Cursor cursor) {
+    static String parse(final Cursor cursor) throws Cursor.Exception {
         return new Parser(cursor).parse();
     }
 
@@ -78,7 +78,7 @@ final class StringLiteral {
             this.cursor = cursor;
         }
 
-        private String parse() {
+        private String parse() throws Cursor.Exception {
             char peeked = cursor.skip('"').peek();
             while (peeked != '"') {
                 if ('\\' == peeked) {
@@ -92,13 +92,13 @@ final class StringLiteral {
             return builder.toString();
         }
 
-        private void parseEsc() {
+        private void parseEsc() throws Cursor.Exception {
             parseEsc(cursor.skip('\\')
                            .next(ESC_CHAR)
                            .charAt(0));
         }
 
-        private void parseEsc(final char symbol) {
+        private void parseEsc(final char symbol) throws Cursor.Exception {
             if ('u' == symbol) {
                 builder.append(parseUTF16());
             } else {
@@ -107,12 +107,12 @@ final class StringLiteral {
         }
 
         @SuppressWarnings("MagicNumber")
-        private char parseUTF16() {
+        private char parseUTF16() throws Cursor.Exception {
             final String hex = cursor.next(UTF16_SEQUENCE);
             return (char) Short.parseShort(hex, 16);
         }
 
-        private void parsePlain() {
+        private void parsePlain() throws Cursor.Exception {
             builder.append(cursor.next(PLAIN_CHARS));
         }
     }

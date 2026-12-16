@@ -26,20 +26,20 @@ final class Parser {
         this.cursor = new Cursor(source);
     }
 
-    Json.Value parse() {
+    Json.Value parse() throws Cursor.Exception {
         cursor.skip(WHITESPACE);
         final Json.Value result = parseValue();
         cursor.peek(EOT);
         return result;
     }
 
-    private Json.Value parseValue() {
+    private Json.Value parseValue() throws Cursor.Exception {
         final Json.Value result = parseValue(cursor.peek(START_VALUE).charAt(0));
         cursor.skip(WHITESPACE);
         return result;
     }
 
-    private Json.Value parseValue(final char next) {
+    private Json.Value parseValue(final char next) throws Cursor.Exception {
         return switch (next) {
             case '{' -> parseObject();
             case '[' -> parseArray();
@@ -50,7 +50,7 @@ final class Parser {
         };
     }
 
-    private Json.Value parseObject() {
+    private Json.Value parseObject() throws Cursor.Exception {
         cursor.skip('{').skip(WHITESPACE);
         final Map<String, Json.Value> stage = new LinkedHashMap<>();
         if (!cursor.hasNext('}')) {
@@ -60,7 +60,7 @@ final class Parser {
         return Json.value(stage);
     }
 
-    private void parseObjectBody(final Map<? super String, ? super Json.Value> stage) {
+    private void parseObjectBody(final Map<? super String, ? super Json.Value> stage) throws Cursor.Exception {
         char next = cursor.hasNext() ? COMMA : 0;
         while (COMMA == next) {
             parseMember(stage);
@@ -72,7 +72,7 @@ final class Parser {
         }
     }
 
-    private void parseMember(final Map<? super String, ? super Json.Value> stage) {
+    private void parseMember(final Map<? super String, ? super Json.Value> stage) throws Cursor.Exception {
         final Json.Value next = parseString();
         cursor.skip(WHITESPACE);
         final String name = next.asString();
@@ -82,7 +82,7 @@ final class Parser {
         stage.put(name, value);
     }
 
-    private Json.Value parseArray() {
+    private Json.Value parseArray() throws Cursor.Exception {
         final Buffer<Json.Value> buffer = Buffer.empty();
         cursor.skip('[').skip(WHITESPACE);
         if (!cursor.hasNext(']')) {
@@ -92,7 +92,7 @@ final class Parser {
         return Json.value(FinalList.by(buffer));
     }
 
-    private void parseArrayBody(final Buffer<? super Json.Value> buffer) {
+    private void parseArrayBody(final Buffer<? super Json.Value> buffer) throws Cursor.Exception {
         char next = cursor.hasNext() ? COMMA : 0;
         while (COMMA == next) {
             buffer.add(parseValue());
@@ -104,22 +104,22 @@ final class Parser {
         }
     }
 
-    private Json.Value parseString() {
+    private Json.Value parseString() throws Cursor.Exception {
         return Json.value(StringLiteral.parse(cursor));
     }
 
     @SuppressWarnings("SameReturnValue")
-    private Json.Value parseNull() {
+    private Json.Value parseNull() throws Cursor.Exception {
         cursor.skip(NULL);
         return Json.NULL;
     }
 
-    private Json.Value parseBoolean() {
+    private Json.Value parseBoolean() throws Cursor.Exception {
         final String candidate = cursor.next(BOOLEAN);
         return Json.value("true".equals(candidate));
     }
 
-    private Json.Value parseNumber() {
+    private Json.Value parseNumber() throws Cursor.Exception {
         final String candidate = cursor.next(NUMBER);
         final BigDecimal number = new BigDecimal(candidate);
         return Json.value(number);

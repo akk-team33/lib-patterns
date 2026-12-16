@@ -79,7 +79,7 @@ public class Cursor {
      * @throws Exception if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
      *                   or the underlying text ends prematurely.
      */
-    public final String next(final Pattern pattern) {
+    public final String next(final Pattern pattern) throws Exception {
         final String result = peek(pattern);
         skipBy(result.length());
         return result;
@@ -92,7 +92,7 @@ public class Cursor {
      *
      * @throws Exception if the underlying text ends prematurely.
      */
-    public final char peek() {
+    public final char peek() throws Exception {
         if (hasNext()) {
             return text.charAt(index);
         } else {
@@ -109,11 +109,11 @@ public class Cursor {
      * @throws Exception if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
      *                   or the underlying text ends prematurely.
      */
-    public final String peek(final Pattern pattern) {
+    public final String peek(final Pattern pattern) throws Exception {
         return peek(nextMatcher(pattern), () -> "expected %s".formatted(pattern));
     }
 
-    private String peek(final Matcher matcher, final Supplier<String> message) {
+    private String peek(final Matcher matcher, final Supplier<String> message) throws Exception {
         if (matcher.lookingAt()) {
             return matcher.group();
         } else {
@@ -128,7 +128,7 @@ public class Cursor {
      * @throws Exception if the underlying text ends prematurely.
      */
     @SuppressWarnings({"WeakerAccess", "UnusedReturnValue"})
-    public final Cursor skip() {
+    public final Cursor skip() throws Exception {
         return skipBy(1);
     }
 
@@ -139,12 +139,12 @@ public class Cursor {
      * @return <em>this</em> cursor.
      * @throws Exception if the underlying text ends (or starts) prematurely.
      */
-    public final Cursor skipBy(final int delta) {
+    public final Cursor skipBy(final int delta) throws Exception {
         return skipTo((long) index + delta, () -> "cannot skip by %d".formatted(delta));
     }
 
     @SuppressWarnings("ParameterHidesMemberVariable")
-    private Cursor skipTo(final long index, final Supplier<String> message) {
+    private Cursor skipTo(final long index, final Supplier<String> message) throws Exception {
         if (0 <= index && index <= text.length()) {
             this.index = (int) index;
             return this;
@@ -163,7 +163,7 @@ public class Cursor {
      * @throws Exception if the <em>current text fragment</em> does not match the <em>token</em>
      *                   or the underlying text ends prematurely.
      */
-    public final Cursor skip(final char token) {
+    public final Cursor skip(final char token) throws Exception {
         final boolean hasNext = hasNext();
         if (hasNext && token == text.charAt(index)) {
             index += 1;
@@ -184,11 +184,11 @@ public class Cursor {
      *                   or the underlying text ends prematurely.
      */
     @SuppressWarnings("UnusedReturnValue")
-    public final Cursor skip(final Pattern pattern) {
+    public final Cursor skip(final Pattern pattern) throws Exception {
         return skip(nextMatcher(pattern), () -> "expected %s".formatted(pattern));
     }
 
-    private Cursor skip(final Matcher matcher, final Supplier<String> message) {
+    private Cursor skip(final Matcher matcher, final Supplier<String> message) throws Exception {
         if (matcher.lookingAt()) {
             index = matcher.end();
             return this;
@@ -214,7 +214,7 @@ public class Cursor {
         private static final Pattern SUBTEXT = Pattern.compile(".{0,14}");
         private static final String MESSAGE = "%s%n" +
                                               "    found:  %s%n" +
-                                              "    row:    %d%n" +
+                                              "    line:   %d%n" +
                                               "    column: %d%n";
 
         @SuppressWarnings("MagicNumber")
@@ -230,14 +230,14 @@ public class Cursor {
         }
 
         final String toMessage(final String head) {
-            return MESSAGE.formatted(head, subtext(text, index), rowIndex, colIndex);
+            return MESSAGE.formatted(head, subtext(text, index), rowIndex + 1, colIndex);
         }
     }
 
     /**
      * Defines an exception that may be thrown during a {@link Cursor} operation.
      */
-    public static final class Exception extends RuntimeException {
+    public static final class Exception extends java.lang.Exception {
 
         private final Cursor.State state;
         private final boolean hitEtx;

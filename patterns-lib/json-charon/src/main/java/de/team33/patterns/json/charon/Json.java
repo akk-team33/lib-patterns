@@ -1,6 +1,7 @@
 package de.team33.patterns.json.charon;
 
 import de.team33.patterns.collection.mneme.FinalSet;
+import de.team33.patterns.json.charon.temp.Cursor;
 import de.team33.patterns.streamable.galatea.Buffer;
 
 import java.math.BigDecimal;
@@ -114,7 +115,11 @@ public final class Json {
      * Returns a {@linkplain Value JSON value} parsed from the given JSON <em>source</em>.
      */
     public static Value parse(final String source) {
-        return new Parser(source).parse();
+        try {
+            return new Parser(source).parse();
+        } catch (final Cursor.Exception e) {
+            throw new IllegalArgumentException(e.getMessage(), e);
+        }
     }
 
     /**

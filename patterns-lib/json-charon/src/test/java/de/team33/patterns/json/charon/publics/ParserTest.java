@@ -3,7 +3,6 @@ package de.team33.patterns.json.charon.publics;
 import de.team33.patterns.collection.mneme.FinalList;
 import de.team33.patterns.collection.mneme.FinalMap;
 import de.team33.patterns.json.charon.Json;
-import de.team33.patterns.json.charon.temp.Cursor;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -99,7 +98,7 @@ class ParserTest {
         try {
             final Json.Value result = Json.parse(given);
             fail("expected to fail - but was %s".formatted(result));
-        } catch (final Cursor.Exception e) {
+        } catch (final IllegalStateException e) {
             // as expected
         }
     }
