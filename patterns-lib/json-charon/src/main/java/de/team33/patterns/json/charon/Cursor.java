@@ -1,4 +1,4 @@
-package de.team33.patterns.json.charon.temp;
+package de.team33.patterns.json.charon;
 
 import de.team33.patterns.lazy.janus.Lazy;
 
@@ -7,14 +7,14 @@ import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class Cursor {
+class Cursor {
 
     private static final Pattern LINE_BREAK = Pattern.compile("\\r\\n?|\\n");
 
     private final String text;
     private int index;
 
-    public Cursor(final String text) {
+    Cursor(final String text) {
         this(text, 0);
     }
 
@@ -34,7 +34,7 @@ public class Cursor {
     /**
      * Returns <em>this</em> cursor's current index.
      */
-    public final int index() {
+    final int index() {
         return index;
     }
 
@@ -42,14 +42,14 @@ public class Cursor {
      * Returns <em>this</em> cursor's current {@link State}.
      */
     @SuppressWarnings("WeakerAccess")
-    public final State state() {
+    final State state() {
         return new State(text, index);
     }
 
     /**
      * Determines whether <em>this</em> cursor currently provides at least one next character.
      */
-    public final boolean hasNext() {
+    final boolean hasNext() {
         return index < text.length();
     }
 
@@ -57,7 +57,7 @@ public class Cursor {
      * Determines whether <em>this</em> cursor currently provides the given <em>token</em>.
      */
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    public final boolean hasNext(final char token) {
+    final boolean hasNext(final char token) {
         return hasNext() && (token == text.charAt(index));
     }
 
@@ -71,7 +71,7 @@ public class Cursor {
      * @throws Exception if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
      *                   or the underlying text ends prematurely.
      */
-    public final String next(final Pattern pattern) throws Exception {
+    final String next(final Pattern pattern) throws Exception {
         final String result = peek(pattern);
         skipBy(result.length());
         return result;
@@ -84,7 +84,7 @@ public class Cursor {
      *
      * @throws Exception if the underlying text ends prematurely.
      */
-    public final char peek() throws Exception {
+    final char peek() throws Exception {
         if (hasNext()) {
             return text.charAt(index);
         } else {
@@ -101,7 +101,7 @@ public class Cursor {
      * @throws Exception if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
      *                   or the underlying text ends prematurely.
      */
-    public final String peek(final Pattern pattern) throws Exception {
+    final String peek(final Pattern pattern) throws Exception {
         return peek(nextMatcher(pattern), () -> "expected %s".formatted(pattern));
     }
 
@@ -120,7 +120,7 @@ public class Cursor {
      * @throws Exception if the underlying text ends prematurely.
      */
     @SuppressWarnings({"WeakerAccess", "UnusedReturnValue"})
-    public final Cursor skip() throws Exception {
+    final Cursor skip() throws Exception {
         return skipBy(1);
     }
 
@@ -131,7 +131,7 @@ public class Cursor {
      * @return <em>this</em> cursor.
      * @throws Exception if the underlying text ends (or starts) prematurely.
      */
-    public final Cursor skipBy(final int delta) throws Exception {
+    final Cursor skipBy(final int delta) throws Exception {
         return skipTo((long) index + delta, () -> "cannot skip by %d".formatted(delta));
     }
 
@@ -155,7 +155,7 @@ public class Cursor {
      * @throws Exception if the <em>current text fragment</em> does not match the <em>token</em>
      *                   or the underlying text ends prematurely.
      */
-    public final Cursor skip(final char token) throws Exception {
+    final Cursor skip(final char token) throws Exception {
         final boolean hasNext = hasNext();
         if (hasNext && token == text.charAt(index)) {
             index += 1;
@@ -176,7 +176,7 @@ public class Cursor {
      *                   or the underlying text ends prematurely.
      */
     @SuppressWarnings("UnusedReturnValue")
-    public final Cursor skip(final Pattern pattern) throws Exception {
+    final Cursor skip(final Pattern pattern) throws Exception {
         return skip(nextMatcher(pattern), () -> "expected %s".formatted(pattern));
     }
 
@@ -198,7 +198,7 @@ public class Cursor {
     /**
      * Defines an exception that may be thrown during a {@link Cursor} operation.
      */
-    public static final class Exception extends java.lang.Exception {
+    static final class Exception extends java.lang.Exception {
 
         private final Cursor.State state;
         private final boolean hitEtx;
@@ -209,7 +209,7 @@ public class Cursor {
             this.hitEtx = hitEtx;
         }
 
-        public Exception(final String message, final Cursor.State state, final Exception cause) {
+        Exception(final String message, final Cursor.State state, final Exception cause) {
             this(message, state, cause.hitEtx);
             initCause(cause);
         }
@@ -219,7 +219,7 @@ public class Cursor {
          * at the time <em>this</em> exception was thrown.
          */
         @SuppressWarnings("unused")
-        public final Cursor.State state() {
+        final Cursor.State state() {
             return state;
         }
 
@@ -228,7 +228,7 @@ public class Cursor {
          * underlying the cursor in question was reached prematurely.
          */
         @SuppressWarnings("unused")
-        public final boolean hitEtx() {
+        final boolean hitEtx() {
             return hitEtx;
         }
     }
@@ -236,7 +236,7 @@ public class Cursor {
     /**
      * Represents a snapshot of a cursor's state.
      */
-    public static final class State {
+    static final class State {
 
         private static final Pattern SUBTEXT = Pattern.compile(".{0,14}");
         private static final String MESSAGE = "%s%n" +
@@ -247,11 +247,23 @@ public class Cursor {
 
         private final String text;
         private final int index;
-        private final Lazy<Position> position = Lazy.init(this::newPosition);
+        private final Lazy<Position> position;
 
         private State(final String text, final int index) {
             this.text = text;
             this.index = index;
+            this.position = Lazy.init(this::newPosition);
+        }
+
+        private Position newPosition() {
+            final Matcher matcher = LINE_BREAK.matcher(text);
+            int rowIndex = 0;
+            int lastLineEnd = 0;
+            while (matcher.find() && matcher.end() <= index) {
+                rowIndex += 1;
+                lastLineEnd = matcher.end();
+            }
+            return new Position(rowIndex, index - lastLineEnd);
         }
 
         @SuppressWarnings("MagicNumber")
@@ -266,28 +278,19 @@ public class Cursor {
             }
         }
 
-        private Position newPosition() {
-            final Matcher matcher = LINE_BREAK.matcher(text);
-            int rowIndex = 0;
-            int lastLineEnd = 0;
-            while (matcher.find() && matcher.end() <= index) {
-                rowIndex += 1;
-                lastLineEnd = matcher.end();
-            }
-            return new Position(rowIndex, index - lastLineEnd);
-        }
-
         /**
          * The underlying text.
          */
-        public final String text() {
+        @SuppressWarnings("unused")
+        final String text() {
             return text;
         }
 
         /**
          * The current index position.
          */
-        public final int index() {
+        @SuppressWarnings("unused")
+        final int index() {
             return index;
         }
 
@@ -295,7 +298,7 @@ public class Cursor {
          * The current row index of the current index position.
          */
         @SuppressWarnings("WeakerAccess")
-        public final int rowIndex() {
+        final int rowIndex() {
             return position.get().rowIndex;
         }
 
@@ -303,12 +306,12 @@ public class Cursor {
          * The current column index of the current index position.
          */
         @SuppressWarnings("WeakerAccess")
-        public final int colIndex() {
+        final int colIndex() {
             return position.get().colIndex;
         }
 
         @SuppressWarnings("WeakerAccess")
-        public final String toMessage(final String head, final String tail) {
+        final String toMessage(final String head, final String tail) {
             return MESSAGE.formatted(head, subtext(), rowIndex() + 1, colIndex() + 1, tail);
         }
     }

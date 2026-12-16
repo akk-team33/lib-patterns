@@ -1,7 +1,6 @@
 package de.team33.patterns.json.charon;
 
 import de.team33.patterns.enums.pan.Values;
-import de.team33.patterns.json.charon.temp.Cursor;
 
 import java.util.Optional;
 import java.util.regex.Pattern;
