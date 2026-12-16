@@ -1,5 +1,7 @@
 package de.team33.patterns.json.charon.temp;
 
+import de.team33.patterns.lazy.janus.Lazy;
+
 import java.util.Objects;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -41,17 +43,7 @@ public class Cursor {
      */
     @SuppressWarnings("WeakerAccess")
     public final State state() {
-        return state(LINE_BREAK.matcher(text));
-    }
-
-    private State state(final Matcher lineBreak) {
-        int rowIndex = 0;
-        int lastLineEnd = 0;
-        while (lineBreak.find() && lineBreak.end() <= index) {
-            rowIndex += 1;
-            lastLineEnd = lineBreak.end();
-        }
-        return new State(text, index, rowIndex, index - lastLineEnd);
+        return new State(text, index);
     }
 
     /**
@@ -201,38 +193,7 @@ public class Cursor {
         return pattern.matcher(text).region(index, text.length());
     }
 
-    /**
-     * Represents a snapshot of a cursor's state.
-     *
-     * @param text     The underlying text.
-     * @param index    The current index position.
-     * @param rowIndex The current row index of the current index position.
-     * @param colIndex The current column index of the current index position.
-     */
-    public record State(String text, int index, int rowIndex, int colIndex) {
-
-        private static final Pattern SUBTEXT = Pattern.compile(".{0,14}");
-        private static final String MESSAGE = "%s%n" +
-                                              "    found:  %s%n" +
-                                              "    line:   %d%n" +
-                                              "    column: %d%n";
-
-        @SuppressWarnings("MagicNumber")
-        private static String subtext(final String text, final int index) {
-            final Matcher matcher = SUBTEXT.matcher(text)
-                                           .region(index, text.length());
-            if (matcher.lookingAt()) {
-                final String result = matcher.group();
-                return result.length() < 14 ? result + "[␃]" : result.substring(0, 13) + "[…]";
-            } else {
-                throw new IllegalStateException("should not happen");
-            }
-        }
-
-        final String toMessage(final String head) {
-            return MESSAGE.formatted(head, subtext(text, index), rowIndex + 1, colIndex);
-        }
-    }
+    private record Position(int rowIndex, int colIndex) {}
 
     /**
      * Defines an exception that may be thrown during a {@link Cursor} operation.
@@ -243,13 +204,14 @@ public class Cursor {
         private final boolean hitEtx;
 
         private Exception(final String message, final Cursor.State state, final boolean hitEtx) {
-            super(state.toMessage(compose(message, hitEtx)));
+            super(state.toMessage(message, hitEtx ? "premature end of text" : "ordinary mismatch"));
             this.state = state;
             this.hitEtx = hitEtx;
         }
 
-        private static String compose(final String message, final boolean hitEtx) {
-            return (hitEtx ? "premature end of text - " : "") + message;
+        public Exception(final String message, final Cursor.State state, final Exception cause) {
+            this(message, state, cause.hitEtx);
+            initCause(cause);
         }
 
         /**
@@ -268,6 +230,86 @@ public class Cursor {
         @SuppressWarnings("unused")
         public final boolean hitEtx() {
             return hitEtx;
+        }
+    }
+
+    /**
+     * Represents a snapshot of a cursor's state.
+     */
+    public static final class State {
+
+        private static final Pattern SUBTEXT = Pattern.compile(".{0,14}");
+        private static final String MESSAGE = "%s%n" +
+                                              "    found:  %s%n" +
+                                              "    line:   %d%n" +
+                                              "    column: %d%n" +
+                                              "    note:   %s%n";
+
+        private final String text;
+        private final int index;
+        private final Lazy<Position> position = Lazy.init(this::newPosition);
+
+        private State(final String text, final int index) {
+            this.text = text;
+            this.index = index;
+        }
+
+        @SuppressWarnings("MagicNumber")
+        private String subtext() {
+            final Matcher matcher = SUBTEXT.matcher(text)
+                                           .region(index, text.length());
+            if (matcher.lookingAt()) {
+                final String result = matcher.group();
+                return result.length() < 14 ? result + "[␃]" : result.substring(0, 13) + "[…]";
+            } else {
+                throw new IllegalStateException("should not happen");
+            }
+        }
+
+        private Position newPosition() {
+            final Matcher matcher = LINE_BREAK.matcher(text);
+            int rowIndex = 0;
+            int lastLineEnd = 0;
+            while (matcher.find() && matcher.end() <= index) {
+                rowIndex += 1;
+                lastLineEnd = matcher.end();
+            }
+            return new Position(rowIndex, index - lastLineEnd);
+        }
+
+        /**
+         * The underlying text.
+         */
+        public final String text() {
+            return text;
+        }
+
+        /**
+         * The current index position.
+         */
+        public final int index() {
+            return index;
+        }
+
+        /**
+         * The current row index of the current index position.
+         */
+        @SuppressWarnings("WeakerAccess")
+        public final int rowIndex() {
+            return position.get().rowIndex;
+        }
+
+        /**
+         * The current column index of the current index position.
+         */
+        @SuppressWarnings("WeakerAccess")
+        public final int colIndex() {
+            return position.get().colIndex;
+        }
+
+        @SuppressWarnings("WeakerAccess")
+        public final String toMessage(final String head, final String tail) {
+            return MESSAGE.formatted(head, subtext(), rowIndex() + 1, colIndex() + 1, tail);
         }
     }
 }

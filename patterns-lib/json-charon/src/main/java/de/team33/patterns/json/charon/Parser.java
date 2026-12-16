@@ -29,12 +29,29 @@ final class Parser {
     Json.Value parse() throws Cursor.Exception {
         cursor.skip(WHITESPACE);
         final Json.Value result = parseValue();
-        cursor.peek(EOT);
+        peekEtx();
         return result;
     }
 
+    private void peekEtx() throws Cursor.Exception {
+        try {
+            cursor.peek(EOT);
+        } catch (Cursor.Exception e) {
+            throw new Cursor.Exception("expected end of text [␃]", e.state(), e);
+        }
+    }
+
+    private char peekStartValue() throws Cursor.Exception {
+        try {
+            return cursor.peek(START_VALUE).charAt(0);
+        } catch (final Cursor.Exception e) {
+            throw new Cursor.Exception("expected JSON value: one of {null, BOOLEAN, NUMBER, STRING, ARRAY, OBJECT}",
+                                       e.state(), e);
+        }
+    }
+
     private Json.Value parseValue() throws Cursor.Exception {
-        final Json.Value result = parseValue(cursor.peek(START_VALUE).charAt(0));
+        final Json.Value result = parseValue(peekStartValue());
         cursor.skip(WHITESPACE);
         return result;
     }
@@ -105,23 +122,43 @@ final class Parser {
     }
 
     private Json.Value parseString() throws Cursor.Exception {
-        return Json.value(StringLiteral.parse(cursor));
+        final Cursor.State state = cursor.state();
+        try {
+            return Json.value(StringLiteral.parse(cursor));
+        } catch (final Cursor.Exception e) {
+            throw new Cursor.Exception("expected JSON string literal", state, e);
+        }
     }
 
     @SuppressWarnings("SameReturnValue")
     private Json.Value parseNull() throws Cursor.Exception {
-        cursor.skip(NULL);
-        return Json.NULL;
+        final Cursor.State state = cursor.state();
+        try {
+            cursor.skip(NULL);
+            return Json.NULL;
+        } catch (final Cursor.Exception e) {
+            throw new Cursor.Exception("expected JSON null", state, e);
+        }
     }
 
     private Json.Value parseBoolean() throws Cursor.Exception {
-        final String candidate = cursor.next(BOOLEAN);
-        return Json.value("true".equals(candidate));
+        final Cursor.State state = cursor.state();
+        try {
+            final String candidate = cursor.next(BOOLEAN);
+            return Json.value("true".equals(candidate));
+        } catch (final Cursor.Exception e) {
+            throw new Cursor.Exception("expected JSON boolean", state, e);
+        }
     }
 
     private Json.Value parseNumber() throws Cursor.Exception {
-        final String candidate = cursor.next(NUMBER);
-        final BigDecimal number = new BigDecimal(candidate);
-        return Json.value(number);
+        final Cursor.State state = cursor.state();
+        try {
+            final String candidate = cursor.next(NUMBER);
+            final BigDecimal number = new BigDecimal(candidate);
+            return Json.value(number);
+        } catch (final Cursor.Exception e) {
+            throw new Cursor.Exception("expected JSON number", state, e);
+        }
     }
 }

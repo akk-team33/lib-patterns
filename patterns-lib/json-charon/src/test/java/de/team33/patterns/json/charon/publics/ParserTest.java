@@ -74,6 +74,8 @@ class ParserTest {
                          "fal",
                          "01",
                          "1.",
+                         "1e",
+                         "-e5",
                          ".5",
                          "{\"a\"}",
                          "{:\"b\"}",
@@ -98,7 +100,7 @@ class ParserTest {
         try {
             final Json.Value result = Json.parse(given);
             fail("expected to fail - but was %s".formatted(result));
-        } catch (final IllegalStateException e) {
+        } catch (final IllegalArgumentException e) {
             // as expected
         }
     }
