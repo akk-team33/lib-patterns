@@ -73,17 +73,13 @@ final class Parser {
     }
 
     private void parseMember(final Map<? super String, ? super Json.Value> stage) {
-        final Json.Value next = parseValue();
-        if (next.isString()) {
-            final String name = next.asString();
-            cursor.skip(COLON)
-                  .skip(WHITESPACE);
-            final Json.Value value = parseValue();
-            stage.put(name, value);
-        } else {
-            throw new IllegalArgumentException(
-                    "expected a value of type %s - but was %s".formatted(Json.Type.STRING, next.type()));
-        }
+        final Json.Value next = parseString();
+        cursor.skip(WHITESPACE);
+        final String name = next.asString();
+        cursor.skip(COLON)
+              .skip(WHITESPACE);
+        final Json.Value value = parseValue();
+        stage.put(name, value);
     }
 
     private Json.Value parseArray() {

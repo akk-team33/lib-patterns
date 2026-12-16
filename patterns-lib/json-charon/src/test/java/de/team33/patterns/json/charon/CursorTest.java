@@ -41,10 +41,10 @@ class CursorTest {
                          new NextCase(SUPPLY.anyString(16), 16, null, SUPPLY.anyChar(), false));
     }
 
-    private static void verify(final NextCase given, final Exception caught) {
+    private static void verify(final NextCase given, final Cursor.Exception caught) {
         assertFalse(given.hasNext);
         assertEquals(given.index, given.cursor.index());
-        if (caught instanceof IndexOutOfBoundsException) {
+        if (caught.hitEtx()) {
             assertEquals(given.text.length(), given.cursor.index());
         } else {
             assertNotEquals(given.text.length(), given.cursor.index());
@@ -53,7 +53,7 @@ class CursorTest {
 
     @ParameterizedTest
     @MethodSource("nextSingleCases")
-    final void hasNext_any_single_char(final NextCase given) {
+    final void hasNext_single(final NextCase given) {
         assertEquals(given.hasNext, given.cursor.hasNext());
     }
 
@@ -71,20 +71,20 @@ class CursorTest {
             assertTrue(given.hasNext);
             assertEquals(given.string(), result);
             assertEquals(given.index + result.length(), given.cursor.index());
-        } catch (final IllegalArgumentException | IndexOutOfBoundsException e) {
+        } catch (final Cursor.Exception e) {
             verify(given, e);
         }
     }
 
     @ParameterizedTest
     @MethodSource("nextSingleCases")
-    final void peek_any_single_char(final NextCase given) {
+    final void peek_single(final NextCase given) {
         try {
             final char result = given.cursor.peek();
             assertTrue(given.hasNext);
             assertEquals(given.character(), result);
             assertEquals(given.index, given.cursor.index());
-        } catch (final IndexOutOfBoundsException e) {
+        } catch (final Cursor.Exception e) {
             verify(given, e);
         }
     }
@@ -97,7 +97,7 @@ class CursorTest {
             assertTrue(given.hasNext);
             assertEquals(given.string(), result);
             assertEquals(given.index, given.cursor.index());
-        } catch (final IllegalArgumentException | IndexOutOfBoundsException e) {
+        } catch (final Cursor.Exception e) {
             verify(given, e);
         }
     }
@@ -110,7 +110,7 @@ class CursorTest {
             assertTrue(given.hasNext);
             assertEquals(given.index + 1, given.cursor.index());
             assertSame(given.cursor, result);
-        } catch (final IllegalArgumentException | IndexOutOfBoundsException e) {
+        } catch (final Cursor.Exception e) {
             verify(given, e);
         }
     }
@@ -123,7 +123,7 @@ class CursorTest {
             assertTrue(given.hasNext);
             assertEquals(given.index + 1, given.cursor.index());
             assertSame(given.cursor, result);
-        } catch (final IllegalArgumentException | IndexOutOfBoundsException e) {
+        } catch (final Cursor.Exception e) {
             verify(given, e);
         }
     }
@@ -133,7 +133,7 @@ class CursorTest {
         NextCase {
             try {
                 cursor = new Cursor(text).skipBy(index);
-            } catch (final IndexOutOfBoundsException e) {
+            } catch (final Cursor.Exception e) {
                 throw new IllegalStateException("should not happen", e);
             }
         }
