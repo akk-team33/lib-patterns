@@ -63,6 +63,19 @@ class CursorTest {
     }
 
     @ParameterizedTest
+    @MethodSource("nextSingleCases")
+    final void next_single(final NextCase given) {
+        try {
+            final char result = given.cursor.next();
+            assertTrue(given.hasNext);
+            assertEquals(given.character(), result);
+            assertEquals(given.index + 1, given.cursor.index());
+        } catch (final Cursor.Exception e) {
+            verify(given, e);
+        }
+    }
+
+    @ParameterizedTest
     @MethodSource("nextCases")
     final void next_Pattern(final NextCase given) {
         try {

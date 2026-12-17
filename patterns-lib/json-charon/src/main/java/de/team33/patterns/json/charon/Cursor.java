@@ -62,6 +62,20 @@ class Cursor {
     }
 
     /**
+     * Returns the <em>next single character currently provided</em>* by <em>this</em> cursor
+     * and sets <em>this</em> cursor's index immediately behind the found character.
+     * <p>
+     * *The <em>next single character currently provided</em> is the character at the cursor's current index.
+     *
+     * @throws Exception if the underlying text ends prematurely.
+     */
+    final char next() throws Exception {
+        final char result = peek();
+        skip();
+        return result;
+    }
+
+    /**
      * Returns the <em>next fragment currently provided</em>* by <em>this</em> cursor
      * that matches the given <em>pattern</em> and sets <em>this</em> cursor's index
      * immediately behind the found fragment.

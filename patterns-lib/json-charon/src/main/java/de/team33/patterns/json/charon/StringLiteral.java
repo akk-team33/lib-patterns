@@ -8,21 +8,14 @@ import java.util.regex.Pattern;
 final class StringLiteral {
 
     private static final Pattern UTF16_SEQUENCE = Pattern.compile("[a-fA-F0-9]{4}");
-    private static final Pattern PLAIN_CHARS = Pattern.compile("[^\\\\\"]+");
-    private static final Pattern ESC_CHAR = Pattern.compile("[\\\\\"bfnrtu]");
+    private static final Pattern PLAIN_CHARS = Pattern.compile("[^\\\\\"\\x00-\\x1F]+");
+    private static final Pattern ESC_CHAR = Pattern.compile("[\\\\/\"bfnrtu]");
 
     private StringLiteral() {
     }
 
     static String render(final String source) {
-        final StringBuilder result = new StringBuilder().append('"');
-        for (int index = 0; index < source.length(); ++index) {
-            final char next = source.charAt(index);
-            final String quoted = mappingPlain(next).map(EscapeMapping::escaped)
-                                                    .orElseGet(() -> Character.toString(next));
-            result.append(quoted);
-        }
-        return result.append('"').toString();
+        return new Renderer(source).render();
     }
 
     static String parse(final Cursor cursor) throws Cursor.Exception {
@@ -41,6 +34,7 @@ final class StringLiteral {
     private enum EscapeMapping {
 
         BACKSLASH('\\', '\\'),
+        SLASH('/', '/'),
         DOUBLE_QUOTE('"', '"'),
         BACKSPACE('\b', 'b'),
         FORM_FEED('\f', 'f'),
@@ -64,6 +58,40 @@ final class StringLiteral {
 
         final String escaped() {
             return "\\" + symbol;
+        }
+    }
+
+    private static final class Renderer {
+
+        private final StringBuilder builder = new StringBuilder();
+        private final Cursor cursor;
+
+        private Renderer(final String source) {
+            this.cursor = new Cursor(source);
+        }
+
+        private String render() {
+            try {
+                builder.append('"');
+                while (cursor.hasNext()) {
+                    renderNext();
+                }
+                return builder.append('"').toString();
+            } catch (final Cursor.Exception e) {
+                throw new IllegalStateException("should not happen at all", e);
+            }
+        }
+
+        private void renderNext() throws Cursor.Exception {
+            try {
+                final String plain = cursor.next(PLAIN_CHARS);
+                builder.append(plain);
+            } catch (final Cursor.Exception ignored) {
+                final char special = cursor.next();
+                final String escaped = mappingPlain(special).map(EscapeMapping::escaped)
+                                                            .orElseGet(() -> "\\u%04x".formatted((int) special));
+                builder.append(escaped);
+            }
         }
     }
 
@@ -105,10 +133,10 @@ final class StringLiteral {
             }
         }
 
-        @SuppressWarnings("MagicNumber")
+        @SuppressWarnings({"MagicNumber", "NumericCastThatLosesPrecision"})
         private char parseUTF16() throws Cursor.Exception {
             final String hex = cursor.next(UTF16_SEQUENCE);
-            return (char) Short.parseShort(hex, 16);
+            return (char) Integer.parseInt(hex, 16);
         }
 
         private void parsePlain() throws Cursor.Exception {
