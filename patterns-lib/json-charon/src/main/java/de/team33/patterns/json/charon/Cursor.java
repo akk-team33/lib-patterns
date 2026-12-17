@@ -325,8 +325,8 @@ class Cursor {
         }
 
         @SuppressWarnings("WeakerAccess")
-        final String toMessage(final String head, final String tail) {
-            return MESSAGE.formatted(head, subtext(), rowIndex() + 1, colIndex() + 1, tail);
+        final String toMessage(final String head, final String note) {
+            return MESSAGE.formatted(head, subtext(), rowIndex() + 1, colIndex() + 1, note);
         }
     }
 }

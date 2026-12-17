@@ -35,7 +35,7 @@ final class Parser {
     private void peekEtx() throws Cursor.Exception {
         try {
             cursor.peek(EOT);
-        } catch (Cursor.Exception e) {
+        } catch (final Cursor.Exception e) {
             throw new Cursor.Exception("expected end of text [␃]", e.state(), e);
         }
     }
