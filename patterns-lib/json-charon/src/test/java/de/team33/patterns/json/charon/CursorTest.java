@@ -40,7 +40,7 @@ class CursorTest {
                          new NextCase(SUPPLY.anyString(16), 16, null, SUPPLY.anyChar(), false));
     }
 
-    private static void verify(final NextCase given, final Cursor.Exception caught) {
+    private static void verify(final NextCase given, final ScanException caught) {
         assertFalse(given.hasNext);
         assertEquals(given.index, given.cursor.index());
         if (caught.hitEtx()) {
@@ -70,7 +70,7 @@ class CursorTest {
             assertTrue(given.hasNext);
             assertEquals(given.character(), result);
             assertEquals(given.index + 1, given.cursor.index());
-        } catch (final Cursor.Exception e) {
+        } catch (final ScanException e) {
             verify(given, e);
         }
     }
@@ -83,7 +83,7 @@ class CursorTest {
             assertTrue(given.hasNext);
             assertEquals(given.string(), result);
             assertEquals(given.index + result.length(), given.cursor.index());
-        } catch (final Cursor.Exception e) {
+        } catch (final ScanException e) {
             verify(given, e);
         }
     }
@@ -96,7 +96,7 @@ class CursorTest {
             assertTrue(given.hasNext);
             assertEquals(given.character(), result);
             assertEquals(given.index, given.cursor.index());
-        } catch (final Cursor.Exception e) {
+        } catch (final ScanException e) {
             verify(given, e);
         }
     }
@@ -109,7 +109,7 @@ class CursorTest {
             assertTrue(given.hasNext);
             assertEquals(given.string(), result);
             assertEquals(given.index, given.cursor.index());
-        } catch (final Cursor.Exception e) {
+        } catch (final ScanException e) {
             verify(given, e);
         }
     }
@@ -117,13 +117,12 @@ class CursorTest {
     @ParameterizedTest
     @MethodSource("nextCases")
     final void skip_char(final NextCase given) {
-        try {
-            final Cursor result = given.cursor.skip(given.character());
+        if (given.cursor.skip(given.character())) {
             assertTrue(given.hasNext);
             assertEquals(given.index + 1, given.cursor.index());
-            assertSame(given.cursor, result);
-        } catch (final Cursor.Exception e) {
-            verify(given, e);
+        } else {
+            assertFalse(given.hasNext);
+            assertEquals(given.index, given.cursor.index());
         }
     }
 
@@ -135,7 +134,7 @@ class CursorTest {
             assertTrue(given.hasNext);
             assertEquals(given.index + 1, given.cursor.index());
             assertSame(given.cursor, result);
-        } catch (final Cursor.Exception e) {
+        } catch (final ScanException e) {
             verify(given, e);
         }
     }
@@ -143,10 +142,9 @@ class CursorTest {
     record NextCase(String text, int index, Cursor cursor, char character, boolean hasNext) {
 
         NextCase {
-            try {
-                cursor = new Cursor(text).skipBy(index);
-            } catch (final Cursor.Exception e) {
-                throw new IllegalStateException("should not happen", e);
+            cursor = new Cursor(text);
+            if (!cursor.skipBy(index)) {
+                throw new IllegalStateException("cannot skip by " + index);
             }
         }
 

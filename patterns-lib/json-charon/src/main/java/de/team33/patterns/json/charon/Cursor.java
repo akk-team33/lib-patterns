@@ -67,9 +67,9 @@ class Cursor {
      * <p>
      * *The <em>next single character currently provided</em> is the character at the cursor's current index.
      *
-     * @throws Exception if the underlying text ends prematurely.
+     * @throws ScanException if the underlying text ends prematurely.
      */
-    final char next() throws Exception {
+    final char next() throws ScanException {
         final char result = peek();
         skip();
         return result;
@@ -82,10 +82,10 @@ class Cursor {
      * <p>
      * *The <em>next fragment currently provided</em> always begins at the cursor's current index.
      *
-     * @throws Exception if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
+     * @throws ScanException if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
      *                   or the underlying text ends prematurely.
      */
-    final String next(final Pattern pattern) throws Exception {
+    final String next(final Pattern pattern) throws ScanException {
         final String result = peek(pattern);
         skipBy(result.length());
         return result;
@@ -96,13 +96,13 @@ class Cursor {
      * <p>
      * *The <em>next single character currently provided</em> is the character at the cursor's current index.
      *
-     * @throws Exception if the underlying text ends prematurely.
+     * @throws ScanException if the underlying text ends prematurely.
      */
-    final char peek() throws Exception {
+    final char peek() throws ScanException {
         if (hasNext()) {
             return text.charAt(index);
         } else {
-            throw new Exception("expected at least one more character", state(), true);
+            throw new ScanException("expected at least one more character", state(), true);
         }
     }
 
@@ -112,29 +112,27 @@ class Cursor {
      * <p>
      * *The <em>next fragment currently provided</em> always begins at the cursor's current index.
      *
-     * @throws Exception if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
+     * @throws ScanException if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
      *                   or the underlying text ends prematurely.
      */
-    final String peek(final Pattern pattern) throws Exception {
+    final String peek(final Pattern pattern) throws ScanException {
         return peek(nextMatcher(pattern), () -> "expected %s".formatted(pattern));
     }
 
-    private String peek(final Matcher matcher, final Supplier<String> message) throws Exception {
+    private String peek(final Matcher matcher, final Supplier<String> message) throws ScanException {
         if (matcher.lookingAt()) {
             return matcher.group();
         } else {
-            throw new Exception(message.get(), state(), matcher.hitEnd());
+            throw new ScanException(message.get(), state(), matcher.hitEnd());
         }
     }
 
     /**
      * Moves <em>this</em> cursor's index forward by one character.
      *
-     * @return <em>this</em> cursor.
-     * @throws Exception if the underlying text ends prematurely.
+     * @return {@code true} if the desired move is possible and thus in deed is performed.
      */
-    @SuppressWarnings({"WeakerAccess", "UnusedReturnValue"})
-    final Cursor skip() throws Exception {
+    final boolean skip() {
         return skipBy(1);
     }
 
@@ -142,20 +140,19 @@ class Cursor {
      * Moves <em>this</em> cursor's index forward by <em>delta</em> characters.
      * A negative <em>delta</em> moves the index backward.
      *
-     * @return <em>this</em> cursor.
-     * @throws Exception if the underlying text ends (or starts) prematurely.
+     * @return {@code true} if the desired move is possible and thus in deed is performed.
      */
-    final Cursor skipBy(final int delta) throws Exception {
-        return skipTo((long) index + delta, () -> "cannot skip by %d".formatted(delta));
+    final boolean skipBy(final int delta) {
+        return skipTo((long) index + delta);
     }
 
-    @SuppressWarnings("ParameterHidesMemberVariable")
-    private Cursor skipTo(final long index, final Supplier<String> message) throws Exception {
-        if (0 <= index && index <= text.length()) {
+    @SuppressWarnings({"ParameterHidesMemberVariable"})
+    private boolean skipTo(final long index) {
+        if ((0 <= index) && (index <= text.length())) {
             this.index = (int) index;
-            return this;
+            return true;
         } else {
-            throw new Exception(message.get(), state(), true);
+            return false;
         }
     }
 
@@ -165,17 +162,14 @@ class Cursor {
      * <p>
      * *The <em>current text fragment</em> always begins at the cursor's current index.
      *
-     * @return <em>this</em> cursor.
-     * @throws Exception if the <em>current text fragment</em> does not match the <em>token</em>
-     *                   or the underlying text ends prematurely.
+     * @return {@code true} if the desired move is possible and thus in deed is performed.
      */
-    final Cursor skip(final char token) throws Exception {
-        final boolean hasNext = hasNext();
-        if (hasNext && token == text.charAt(index)) {
+    final boolean skip(final char token) {
+        if (hasNext(token)) {
             index += 1;
-            return this;
+            return true;
         } else {
-            throw new Exception("expected '%c'".formatted(token), state(), !hasNext);
+            return false;
         }
     }
 
@@ -186,20 +180,20 @@ class Cursor {
      * *The <em>current text fragment</em> always begins at the cursor's current index.
      *
      * @return <em>this</em> cursor.
-     * @throws Exception if the <em>current text fragment</em> does not match the <em>pattern</em>
+     * @throws ScanException if the <em>current text fragment</em> does not match the <em>pattern</em>
      *                   or the underlying text ends prematurely.
      */
     @SuppressWarnings("UnusedReturnValue")
-    final Cursor skip(final Pattern pattern) throws Exception {
+    final Cursor skip(final Pattern pattern) throws ScanException {
         return skip(nextMatcher(pattern), () -> "expected %s".formatted(pattern));
     }
 
-    private Cursor skip(final Matcher matcher, final Supplier<String> message) throws Exception {
+    private Cursor skip(final Matcher matcher, final Supplier<String> message) throws ScanException {
         if (matcher.lookingAt()) {
             index = matcher.end();
             return this;
         } else {
-            throw new Exception(message.get(), state(), matcher.hitEnd());
+            throw new ScanException(message.get(), state(), matcher.hitEnd());
         }
     }
 
@@ -208,44 +202,6 @@ class Cursor {
     }
 
     private record Position(int rowIndex, int colIndex) {}
-
-    /**
-     * Defines an exception that may be thrown during a {@link Cursor} operation.
-     */
-    static final class Exception extends java.lang.Exception {
-
-        private final Cursor.State state;
-        private final boolean hitEtx;
-
-        private Exception(final String message, final Cursor.State state, final boolean hitEtx) {
-            super(state.toMessage(message, hitEtx ? "premature end of text" : "ordinary mismatch"));
-            this.state = state;
-            this.hitEtx = hitEtx;
-        }
-
-        Exception(final String message, final Cursor.State state, final Exception cause) {
-            this(message, state, cause.hitEtx);
-            initCause(cause);
-        }
-
-        /**
-         * Returns the {@link Cursor.State} of the {@link Cursor} in question
-         * at the time <em>this</em> exception was thrown.
-         */
-        @SuppressWarnings("unused")
-        final Cursor.State state() {
-            return state;
-        }
-
-        /**
-         * Determines whether <em>this</em> exception was thrown because the end of the text
-         * underlying the cursor in question was reached prematurely.
-         */
-        @SuppressWarnings("unused")
-        final boolean hitEtx() {
-            return hitEtx;
-        }
-    }
 
     /**
      * Represents a snapshot of a cursor's state.

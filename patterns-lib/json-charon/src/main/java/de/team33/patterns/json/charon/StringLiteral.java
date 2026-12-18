@@ -18,7 +18,7 @@ final class StringLiteral {
         return new Renderer(source).render();
     }
 
-    static String parse(final Cursor cursor) throws Cursor.Exception {
+    static String parse(final Cursor cursor) throws ScanException {
         return new Parser(cursor).parse();
     }
 
@@ -77,16 +77,16 @@ final class StringLiteral {
                     renderNext();
                 }
                 return builder.append('"').toString();
-            } catch (final Cursor.Exception e) {
+            } catch (final ScanException e) {
                 throw new IllegalStateException("should not happen at all", e);
             }
         }
 
-        private void renderNext() throws Cursor.Exception {
+        private void renderNext() throws ScanException {
             try {
                 final String plain = cursor.next(PLAIN_CHARS);
                 builder.append(plain);
-            } catch (final Cursor.Exception ignored) {
+            } catch (final ScanException ignored) {
                 final char special = cursor.next();
                 final String escaped = mappingPlain(special).map(EscapeMapping::escaped)
                                                             .orElseGet(() -> "\\u%04x".formatted((int) special));
@@ -105,27 +105,33 @@ final class StringLiteral {
             this.cursor = cursor;
         }
 
-        private String parse() throws Cursor.Exception {
-            char peeked = cursor.skip('"').peek();
-            while (peeked != '"') {
-                if ('\\' == peeked) {
-                    parseEsc();
-                } else {
-                    parsePlain();
+        private String parse() throws ScanException {
+            if (cursor.skip('"')) {
+                char peeked = cursor.peek();
+                while (peeked != '"') {
+                    if ('\\' == peeked) {
+                        parseEsc();
+                    } else {
+                        parsePlain();
+                    }
+                    peeked = cursor.peek();
                 }
-                peeked = cursor.peek();
+                cursor.skip();
+                return builder.toString();
+            } else {
+                throw new ScanException("expected '\"'", cursor.state(), !cursor.hasNext());
             }
-            cursor.skip();
-            return builder.toString();
         }
 
-        private void parseEsc() throws Cursor.Exception {
-            parseEsc(cursor.skip('\\')
-                           .next(ESC_CHAR)
-                           .charAt(0));
+        private void parseEsc() throws ScanException {
+            if (cursor.skip('\\')) {
+                parseEsc(cursor.next(ESC_CHAR).charAt(0));
+            } else {
+                throw new ScanException("expected '\\'", cursor.state(), !cursor.hasNext());
+            }
         }
 
-        private void parseEsc(final char symbol) throws Cursor.Exception {
+        private void parseEsc(final char symbol) throws ScanException {
             if ('u' == symbol) {
                 builder.append(parseUTF16());
             } else {
@@ -134,12 +140,12 @@ final class StringLiteral {
         }
 
         @SuppressWarnings({"MagicNumber", "NumericCastThatLosesPrecision"})
-        private char parseUTF16() throws Cursor.Exception {
+        private char parseUTF16() throws ScanException {
             final String hex = cursor.next(UTF16_SEQUENCE);
             return (char) Integer.parseInt(hex, 16);
         }
 
-        private void parsePlain() throws Cursor.Exception {
+        private void parsePlain() throws ScanException {
             builder.append(cursor.next(PLAIN_CHARS));
         }
     }

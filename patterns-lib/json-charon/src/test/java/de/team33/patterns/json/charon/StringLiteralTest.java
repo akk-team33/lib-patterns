@@ -83,14 +83,14 @@ class StringLiteralTest {
 
     @ParameterizedTest
     @MethodSource("renderCases")
-    final void roundtrip(final RenderCase given) throws Cursor.Exception {
+    final void roundtrip(final RenderCase given) throws ScanException {
         final String stage = StringLiteral.render(given.plain);
         final String result = StringLiteral.parse(new Cursor(stage));
         assertEquals(given.plain, result);
     }
 
     @RepeatedTest(10)
-    final void roundtrip() throws Cursor.Exception {
+    final void roundtrip() throws ScanException {
         final String plain = SUPPLY.anyString();
         final String stage = StringLiteral.render(plain);
         final String result = StringLiteral.parse(new Cursor(stage));
@@ -100,13 +100,13 @@ class StringLiteralTest {
     @ParameterizedTest
     @MethodSource("failCases")
     final void parse_fail(final String given) {
-        assertThrows(Cursor.Exception.class,
+        assertThrows(ScanException.class,
                      () -> StringLiteral.parse(new Cursor(given))); //.printStackTrace();
     }
 
     @ParameterizedTest
     @MethodSource("parseCases")
-    final void parse(final ParseCase given) throws Cursor.Exception {
+    final void parse(final ParseCase given) throws ScanException {
         final String result = StringLiteral.parse(given.cursor());
         assertEquals(given.plain, result);
     }
