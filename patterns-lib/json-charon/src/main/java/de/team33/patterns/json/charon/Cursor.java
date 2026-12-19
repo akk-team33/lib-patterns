@@ -24,14 +24,6 @@ class Cursor {
     }
 
     /**
-     * Returns the text underlying <em>this</em> cursor.
-     */
-    @SuppressWarnings("unused")
-    final String text() {
-        return text;
-    }
-
-    /**
      * Returns <em>this</em> cursor's current index.
      */
     final int index() {
@@ -41,7 +33,6 @@ class Cursor {
     /**
      * Returns <em>this</em> cursor's current {@link State}.
      */
-    @SuppressWarnings("WeakerAccess")
     final State state() {
         return new State(text, index);
     }
@@ -56,7 +47,6 @@ class Cursor {
     /**
      * Determines whether <em>this</em> cursor currently provides the given <em>token</em>.
      */
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     final boolean hasNext(final char token) {
         return hasNext() && (token == text.charAt(index));
     }
@@ -67,9 +57,9 @@ class Cursor {
      * <p>
      * *The <em>next single character currently provided</em> is the character at the cursor's current index.
      *
-     * @throws Exception if the underlying text ends prematurely.
+     * @throws CursorException if the underlying text ends prematurely.
      */
-    final char next() throws Exception {
+    final char next() throws CursorException {
         final char result = peek();
         skip();
         return result;
@@ -82,10 +72,10 @@ class Cursor {
      * <p>
      * *The <em>next fragment currently provided</em> always begins at the cursor's current index.
      *
-     * @throws Exception if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
+     * @throws CursorException if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
      *                   or the underlying text ends prematurely.
      */
-    final String next(final Pattern pattern) throws Exception {
+    final String next(final Pattern pattern) throws CursorException {
         final String result = peek(pattern);
         skipBy(result.length());
         return result;
@@ -96,13 +86,13 @@ class Cursor {
      * <p>
      * *The <em>next single character currently provided</em> is the character at the cursor's current index.
      *
-     * @throws Exception if the underlying text ends prematurely.
+     * @throws CursorException if the underlying text ends prematurely.
      */
-    final char peek() throws Exception {
+    final char peek() throws CursorException {
         if (hasNext()) {
             return text.charAt(index);
         } else {
-            throw new Exception("expected at least one more character", state(), true);
+            throw new CursorException("expected at least one more character", state(), true);
         }
     }
 
@@ -112,18 +102,18 @@ class Cursor {
      * <p>
      * *The <em>next fragment currently provided</em> always begins at the cursor's current index.
      *
-     * @throws Exception if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
+     * @throws CursorException if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
      *                   or the underlying text ends prematurely.
      */
-    final String peek(final Pattern pattern) throws Exception {
+    final String peek(final Pattern pattern) throws CursorException {
         return peek(nextMatcher(pattern), () -> "expected %s".formatted(pattern));
     }
 
-    private String peek(final Matcher matcher, final Supplier<String> message) throws Exception {
+    private String peek(final Matcher matcher, final Supplier<String> message) throws CursorException {
         if (matcher.lookingAt()) {
             return matcher.group();
         } else {
-            throw new Exception(message.get(), state(), matcher.hitEnd());
+            throw new CursorException(message.get(), state(), matcher.hitEnd());
         }
     }
 
@@ -131,10 +121,9 @@ class Cursor {
      * Moves <em>this</em> cursor's index forward by one character.
      *
      * @return <em>this</em> cursor.
-     * @throws Exception if the underlying text ends prematurely.
+     * @throws CursorException if the underlying text ends prematurely.
      */
-    @SuppressWarnings({"WeakerAccess", "UnusedReturnValue"})
-    final Cursor skip() throws Exception {
+    final Cursor skip() throws CursorException {
         return skipBy(1);
     }
 
@@ -143,19 +132,19 @@ class Cursor {
      * A negative <em>delta</em> moves the index backward.
      *
      * @return <em>this</em> cursor.
-     * @throws Exception if the underlying text ends (or starts) prematurely.
+     * @throws CursorException if the underlying text ends (or starts) prematurely.
      */
-    final Cursor skipBy(final int delta) throws Exception {
+    final Cursor skipBy(final int delta) throws CursorException {
         return skipTo((long) index + delta, () -> "cannot skip by %d".formatted(delta));
     }
 
     @SuppressWarnings("ParameterHidesMemberVariable")
-    private Cursor skipTo(final long index, final Supplier<String> message) throws Exception {
+    private Cursor skipTo(final long index, final Supplier<String> message) throws CursorException {
         if (0 <= index && index <= text.length()) {
             this.index = (int) index;
             return this;
         } else {
-            throw new Exception(message.get(), state(), true);
+            throw new CursorException(message.get(), state(), true);
         }
     }
 
@@ -166,16 +155,16 @@ class Cursor {
      * *The <em>current text fragment</em> always begins at the cursor's current index.
      *
      * @return <em>this</em> cursor.
-     * @throws Exception if the <em>current text fragment</em> does not match the <em>token</em>
+     * @throws CursorException if the <em>current text fragment</em> does not match the <em>token</em>
      *                   or the underlying text ends prematurely.
      */
-    final Cursor skip(final char token) throws Exception {
+    final Cursor skip(final char token) throws CursorException {
         final boolean hasNext = hasNext();
         if (hasNext && token == text.charAt(index)) {
             index += 1;
             return this;
         } else {
-            throw new Exception("expected '%c'".formatted(token), state(), !hasNext);
+            throw new CursorException("expected '%c'".formatted(token), state(), !hasNext);
         }
     }
 
@@ -186,20 +175,19 @@ class Cursor {
      * *The <em>current text fragment</em> always begins at the cursor's current index.
      *
      * @return <em>this</em> cursor.
-     * @throws Exception if the <em>current text fragment</em> does not match the <em>pattern</em>
+     * @throws CursorException if the <em>current text fragment</em> does not match the <em>pattern</em>
      *                   or the underlying text ends prematurely.
      */
-    @SuppressWarnings("UnusedReturnValue")
-    final Cursor skip(final Pattern pattern) throws Exception {
+    final Cursor skip(final Pattern pattern) throws CursorException {
         return skip(nextMatcher(pattern), () -> "expected %s".formatted(pattern));
     }
 
-    private Cursor skip(final Matcher matcher, final Supplier<String> message) throws Exception {
+    private Cursor skip(final Matcher matcher, final Supplier<String> message) throws CursorException {
         if (matcher.lookingAt()) {
             index = matcher.end();
             return this;
         } else {
-            throw new Exception(message.get(), state(), matcher.hitEnd());
+            throw new CursorException(message.get(), state(), matcher.hitEnd());
         }
     }
 
@@ -208,44 +196,6 @@ class Cursor {
     }
 
     private record Position(int rowIndex, int colIndex) {}
-
-    /**
-     * Defines an exception that may be thrown during a {@link Cursor} operation.
-     */
-    static final class Exception extends java.lang.Exception {
-
-        private final Cursor.State state;
-        private final boolean hitEtx;
-
-        private Exception(final String message, final Cursor.State state, final boolean hitEtx) {
-            super(state.toMessage(message, hitEtx ? "premature end of text" : "ordinary mismatch"));
-            this.state = state;
-            this.hitEtx = hitEtx;
-        }
-
-        Exception(final String message, final Cursor.State state, final Exception cause) {
-            this(message, state, cause.hitEtx);
-            initCause(cause);
-        }
-
-        /**
-         * Returns the {@link Cursor.State} of the {@link Cursor} in question
-         * at the time <em>this</em> exception was thrown.
-         */
-        @SuppressWarnings("unused")
-        final Cursor.State state() {
-            return state;
-        }
-
-        /**
-         * Determines whether <em>this</em> exception was thrown because the end of the text
-         * underlying the cursor in question was reached prematurely.
-         */
-        @SuppressWarnings("unused")
-        final boolean hitEtx() {
-            return hitEtx;
-        }
-    }
 
     /**
      * Represents a snapshot of a cursor's state.
@@ -293,25 +243,8 @@ class Cursor {
         }
 
         /**
-         * The underlying text.
-         */
-        @SuppressWarnings("unused")
-        final String text() {
-            return text;
-        }
-
-        /**
-         * The current index position.
-         */
-        @SuppressWarnings("unused")
-        final int index() {
-            return index;
-        }
-
-        /**
          * The current row index of the current index position.
          */
-        @SuppressWarnings("WeakerAccess")
         final int rowIndex() {
             return position.get().rowIndex;
         }
@@ -319,12 +252,10 @@ class Cursor {
         /**
          * The current column index of the current index position.
          */
-        @SuppressWarnings("WeakerAccess")
         final int colIndex() {
             return position.get().colIndex;
         }
 
-        @SuppressWarnings("WeakerAccess")
         final String toMessage(final String head, final String note) {
             return MESSAGE.formatted(head, subtext(), rowIndex() + 1, colIndex() + 1, note);
         }

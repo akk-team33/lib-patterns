@@ -18,7 +18,7 @@ final class StringLiteral {
         return new Renderer(source).render();
     }
 
-    static String parse(final Cursor cursor) throws Cursor.Exception {
+    static String parse(final Cursor cursor) throws CursorException {
         return new Parser(cursor).parse();
     }
 
@@ -77,16 +77,16 @@ final class StringLiteral {
                     renderNext();
                 }
                 return builder.append('"').toString();
-            } catch (final Cursor.Exception e) {
+            } catch (final CursorException e) {
                 throw new IllegalStateException("should not happen at all", e);
             }
         }
 
-        private void renderNext() throws Cursor.Exception {
+        private void renderNext() throws CursorException {
             try {
                 final String plain = cursor.next(PLAIN_CHARS);
                 builder.append(plain);
-            } catch (final Cursor.Exception ignored) {
+            } catch (final CursorException ignored) {
                 final char special = cursor.next();
                 final String escaped = mappingPlain(special).map(EscapeMapping::escaped)
                                                             .orElseGet(() -> "\\u%04x".formatted((int) special));
@@ -105,7 +105,7 @@ final class StringLiteral {
             this.cursor = cursor;
         }
 
-        private String parse() throws Cursor.Exception {
+        private String parse() throws CursorException {
             char peeked = cursor.skip('"').peek();
             while (peeked != '"') {
                 if ('\\' == peeked) {
@@ -119,13 +119,13 @@ final class StringLiteral {
             return builder.toString();
         }
 
-        private void parseEsc() throws Cursor.Exception {
+        private void parseEsc() throws CursorException {
             parseEsc(cursor.skip('\\')
                            .next(ESC_CHAR)
                            .charAt(0));
         }
 
-        private void parseEsc(final char symbol) throws Cursor.Exception {
+        private void parseEsc(final char symbol) throws CursorException {
             if ('u' == symbol) {
                 builder.append(parseUTF16());
             } else {
@@ -134,12 +134,12 @@ final class StringLiteral {
         }
 
         @SuppressWarnings({"MagicNumber", "NumericCastThatLosesPrecision"})
-        private char parseUTF16() throws Cursor.Exception {
+        private char parseUTF16() throws CursorException {
             final String hex = cursor.next(UTF16_SEQUENCE);
             return (char) Integer.parseInt(hex, 16);
         }
 
-        private void parsePlain() throws Cursor.Exception {
+        private void parsePlain() throws CursorException {
             builder.append(cursor.next(PLAIN_CHARS));
         }
     }
