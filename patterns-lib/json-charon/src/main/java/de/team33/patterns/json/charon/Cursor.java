@@ -61,7 +61,7 @@ class Cursor {
      */
     final char next() throws CursorException {
         final char result = peek();
-        skip();
+        index += 1;
         return result;
     }
 
@@ -193,6 +193,11 @@ class Cursor {
 
     private Matcher nextMatcher(final Pattern pattern) {
         return pattern.matcher(text).region(index, text.length());
+    }
+
+    @SuppressWarnings("MethodMayBeStatic")
+    final <R> R to(final R result) {
+        return result;
     }
 
     private record Position(int rowIndex, int colIndex) {}

@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-final class Parser {
+final class Parser extends ParserBase {
 
     private static final Pattern WHITESPACE = Pattern.compile("\\s*");
     private static final Pattern NUMBER = Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
@@ -19,14 +19,12 @@ final class Parser {
     private static final char COMMA = ',';
     private static final char COLON = ':';
 
-    private final Cursor cursor;
-
     Parser(final String source) {
-        this.cursor = new Cursor(source);
+        super(new Cursor(source));
     }
 
     Json.Value parse() throws CursorException {
-        cursor.skip(WHITESPACE);
+        skip(WHITESPACE);
         final Json.Value result = parseValue();
         peekEtx();
         return result;
@@ -34,7 +32,7 @@ final class Parser {
 
     private void peekEtx() throws CursorException {
         try {
-            cursor.peek(EOT);
+            cursor().peek(EOT);
         } catch (final CursorException e) {
             throw new CursorException("expected end of text [␃]", e.state(), e);
         }
@@ -42,7 +40,7 @@ final class Parser {
 
     private char peekStartValue() throws CursorException {
         try {
-            return cursor.peek(START_VALUE).charAt(0);
+            return cursor().peek(START_VALUE).charAt(0);
         } catch (final CursorException e) {
             throw new CursorException("expected JSON value: one of {null, BOOLEAN, NUMBER, STRING, ARRAY, OBJECT}",
                                       e.state(), e);
@@ -51,7 +49,7 @@ final class Parser {
 
     private Json.Value parseValue() throws CursorException {
         final Json.Value result = parseValue(peekStartValue());
-        cursor.skip(WHITESPACE);
+        skip(WHITESPACE);
         return result;
     }
 
@@ -67,63 +65,60 @@ final class Parser {
     }
 
     private Json.Value parseObject() throws CursorException {
-        cursor.skip('{').skip(WHITESPACE);
+        skip('{').skip(WHITESPACE);
         final Map<String, Json.Value> stage = new LinkedHashMap<>();
-        if (!cursor.hasNext('}')) {
+        if (!cursor().hasNext('}')) {
             parseObjectBody(stage);
         }
-        cursor.skip('}');
+        skip('}');
         return Json.value(stage);
     }
 
     private void parseObjectBody(final Map<? super String, ? super Json.Value> stage) throws CursorException {
-        char next = cursor.hasNext() ? COMMA : 0;
+        char next = cursor().hasNext() ? COMMA : 0;
         while (COMMA == next) {
             parseMember(stage);
-            next = cursor.peek();
+            next = cursor().peek();
             if (COMMA == next) {
-                cursor.skip()
-                      .skip(WHITESPACE);
+                skip().skip(WHITESPACE);
             }
         }
     }
 
     private void parseMember(final Map<? super String, ? super Json.Value> stage) throws CursorException {
         final Json.Value next = parseString();
-        cursor.skip(WHITESPACE);
+        skip(WHITESPACE);
         final String name = next.asString();
-        cursor.skip(COLON)
-              .skip(WHITESPACE);
+        skip(COLON).skip(WHITESPACE);
         final Json.Value value = parseValue();
         stage.put(name, value);
     }
 
     private Json.Value parseArray() throws CursorException {
         final Buffer<Json.Value> buffer = Buffer.empty();
-        cursor.skip('[').skip(WHITESPACE);
-        if (!cursor.hasNext(']')) {
+        skip('[').skip(WHITESPACE);
+        if (!cursor().hasNext(']')) {
             parseArrayBody(buffer);
         }
-        cursor.skip(']');
+        skip(']');
         return Json.value(FinalList.by(buffer));
     }
 
     private void parseArrayBody(final Buffer<? super Json.Value> buffer) throws CursorException {
-        char next = cursor.hasNext() ? COMMA : 0;
+        char next = cursor().hasNext() ? COMMA : 0;
         while (COMMA == next) {
             buffer.add(parseValue());
-            next = cursor.peek();
+            next = cursor().peek();
             if (COMMA == next) {
-                cursor.skip()
-                      .skip(WHITESPACE);
+                skip().skip(WHITESPACE);
             }
         }
     }
 
     private Json.Value parseString() throws CursorException {
-        final Cursor.State state = cursor.state();
+        final Cursor.State state = cursor().state();
         try {
-            return Json.value(StringLiteral.parse(cursor));
+            return Json.value(StringLiteral.parse(cursor()));
         } catch (final CursorException e) {
             throw new CursorException("expected JSON string literal", state, e);
         }
@@ -131,9 +126,9 @@ final class Parser {
 
     @SuppressWarnings("SameReturnValue")
     private Json.Value parseNull() throws CursorException {
-        final Cursor.State state = cursor.state();
+        final Cursor.State state = cursor().state();
         try {
-            cursor.skip(NULL);
+            skip(NULL);
             return Json.NULL;
         } catch (final CursorException e) {
             throw new CursorException("expected JSON null", state, e);
@@ -141,9 +136,9 @@ final class Parser {
     }
 
     private Json.Value parseBoolean() throws CursorException {
-        final Cursor.State state = cursor.state();
+        final Cursor.State state = cursor().state();
         try {
-            final String candidate = cursor.next(BOOLEAN);
+            final String candidate = cursor().next(BOOLEAN);
             return Json.value("true".equals(candidate));
         } catch (final CursorException e) {
             throw new CursorException("expected JSON boolean", state, e);
@@ -151,9 +146,9 @@ final class Parser {
     }
 
     private Json.Value parseNumber() throws CursorException {
-        final Cursor.State state = cursor.state();
+        final Cursor.State state = cursor().state();
         try {
-            final String candidate = cursor.next(NUMBER);
+            final String candidate = cursor().next(NUMBER);
             final BigDecimal number = new BigDecimal(candidate);
             return Json.value(number);
         } catch (final CursorException e) {

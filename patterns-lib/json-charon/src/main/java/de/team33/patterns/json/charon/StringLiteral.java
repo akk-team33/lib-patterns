@@ -95,34 +95,31 @@ final class StringLiteral {
         }
     }
 
-    private static final class Parser {
+    private static final class Parser extends ParserBase {
 
         private final StringBuilder builder;
-        private final Cursor cursor;
 
         private Parser(final Cursor cursor) {
+            super(cursor);
             this.builder = new StringBuilder();
-            this.cursor = cursor;
         }
 
         private String parse() throws CursorException {
-            char peeked = cursor.skip('"').peek();
+            char peeked = skip('"').cursor().peek();
             while (peeked != '"') {
                 if ('\\' == peeked) {
                     parseEsc();
                 } else {
                     parsePlain();
                 }
-                peeked = cursor.peek();
+                peeked = cursor().peek();
             }
-            cursor.skip();
+            skip();
             return builder.toString();
         }
 
         private void parseEsc() throws CursorException {
-            parseEsc(cursor.skip('\\')
-                           .next(ESC_CHAR)
-                           .charAt(0));
+            parseEsc(skip('\\').cursor().next(ESC_CHAR).charAt(0));
         }
 
         private void parseEsc(final char symbol) throws CursorException {
@@ -135,12 +132,12 @@ final class StringLiteral {
 
         @SuppressWarnings({"MagicNumber", "NumericCastThatLosesPrecision"})
         private char parseUTF16() throws CursorException {
-            final String hex = cursor.next(UTF16_SEQUENCE);
+            final String hex = cursor().next(UTF16_SEQUENCE);
             return (char) Integer.parseInt(hex, 16);
         }
 
         private void parsePlain() throws CursorException {
-            builder.append(cursor.next(PLAIN_CHARS));
+            builder.append(cursor().next(PLAIN_CHARS));
         }
     }
 }
