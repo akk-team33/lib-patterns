@@ -99,6 +99,8 @@ final class StringLiteral {
     private static final class Parser extends ParserBase {
 
         private static final String EXPECTED_PATTERN = "expected pattern '%s'";
+        private static final char QUOTATION_MARH = '"';
+
         private final StringBuilder builder;
 
         private Parser(final Cursor cursor) {
@@ -112,18 +114,22 @@ final class StringLiteral {
         }
 
         private String parse() throws ParseException {
-            char peeked = skip('"').peek();
-            while (peeked != '"') {
-                if ('\\' == peeked) {
-                    skip();
+            skipQuotationMark();
+            for (char peeked = peekOrFail(); peeked != QUOTATION_MARH; peeked = peekOrFail()) {
+                if (cursor().skip('\\')) {
                     parseEsc();
                 } else {
                     parsePlain();
                 }
-                peeked = peek();
             }
-            skip();
+            skipQuotationMark();
             return builder.toString();
+        }
+
+        private void skipQuotationMark() throws ParseException {
+            if (!cursor().skip(QUOTATION_MARH)) {
+                throw fault("expected '\"'");
+            }
         }
 
         private void parseEsc() throws ParseException {

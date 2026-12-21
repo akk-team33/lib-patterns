@@ -1,10 +1,11 @@
 package de.team33.patterns.json.charon;
 
 import de.team33.patterns.collection.mneme.FinalList;
+import de.team33.patterns.collection.mneme.FinalMap;
 import de.team33.patterns.streamable.galatea.Buffer;
 
 import java.math.BigDecimal;
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -17,6 +18,10 @@ final class Parser extends ParserBase {
     private static final Pattern START_VALUE = Pattern.compile("[{\\[\"ntf0-9-]");
     private static final char COMMA = ',';
     private static final char COLON = ':';
+    private static final char LEFT_CRL_BRCKT = '{';
+    private static final char RGHT_CRL_BRCKT = '}';
+    private static final char LEFT_SQR_BRCKT = '[';
+    private static final char RGHT_SQR_BRCKT = ']';
     private static final String EXPECTED_JSON_VALUE =
             "expected JSON value: one of {null, BOOLEAN, NUMBER, STRING, ARRAY, OBJECT}";
 
@@ -25,7 +30,7 @@ final class Parser extends ParserBase {
     }
 
     Json.Value parse() throws ParseException {
-        skip(WHITESPACE);
+        skipWhitespace();
         final Json.Value result = parseValue();
         peekEtx();
         return result;
@@ -43,16 +48,28 @@ final class Parser extends ParserBase {
                        .charAt(0);
     }
 
+    private char commaIfNot(final char end) {
+        return cursor().hasNext(end) ? end : COMMA;
+    }
+
+    private char commaIfNext() throws ParseException {
+        if (cursor().skip(COMMA)) {
+            skipWhitespace();
+            return COMMA;
+        }
+        return peekOrFail();
+    }
+
     private Json.Value parseValue() throws ParseException {
         final Json.Value result = parseValue(peekStartValue());
-        skip(WHITESPACE);
+        skipWhitespace();
         return result;
     }
 
     private Json.Value parseValue(final char next) throws ParseException {
         return switch (next) {
-            case '{' -> parseObject();
-            case '[' -> parseArray();
+            case LEFT_CRL_BRCKT -> parseObject();
+            case LEFT_SQR_BRCKT -> parseArray();
             case '"' -> parseString();
             case 'n' -> parseNull();
             case 't', 'f' -> parseBoolean();
@@ -61,54 +78,41 @@ final class Parser extends ParserBase {
     }
 
     private Json.Value parseObject() throws ParseException {
-        skip('{').skip(WHITESPACE);
-        final Map<String, Json.Value> stage = new LinkedHashMap<>();
-        if (!cursor().hasNext('}')) {
-            parseObjectBody(stage);
-        }
-        skip('}');
+        skipOrFail(LEFT_CRL_BRCKT).skipWhitespace();
+        final Map<String, Json.Value> stage = parseObjectBody();
+        skipOrFail(RGHT_CRL_BRCKT);
         return Json.value(stage);
     }
 
-    private void parseObjectBody(final Map<? super String, ? super Json.Value> stage) throws ParseException {
-        char next = cursor().hasNext() ? COMMA : 0;
-        while (COMMA == next) {
-            parseMember(stage);
-            next = peek();
-            if (COMMA == next) {
-                skip().skip(WHITESPACE);
-            }
+    private Map<String, Json.Value> parseObjectBody() throws ParseException {
+        final Buffer<Map.Entry<String, Json.Value>> buffer = Buffer.empty();
+        for (char next = commaIfNot(RGHT_CRL_BRCKT); next == COMMA; next = commaIfNext()) {
+            buffer.add(parseMember());
         }
+        return FinalMap.by(buffer);
     }
 
-    private void parseMember(final Map<? super String, ? super Json.Value> stage) throws ParseException {
+    private Map.Entry<String, Json.Value> parseMember() throws ParseException {
         final Json.Value next = parseString();
-        skip(WHITESPACE);
         final String name = next.asString();
-        skip(COLON).skip(WHITESPACE);
+        skipWhitespace().skipOrFail(COLON).skipWhitespace();
         final Json.Value value = parseValue();
-        stage.put(name, value);
+        return Map.entry(name, value);
     }
 
     private Json.Value parseArray() throws ParseException {
-        final Buffer<Json.Value> buffer = Buffer.empty();
-        skip('[').skip(WHITESPACE);
-        if (!cursor().hasNext(']')) {
-            parseArrayBody(buffer);
-        }
-        skip(']');
-        return Json.value(FinalList.by(buffer));
+        skipOrFail(LEFT_SQR_BRCKT).skipWhitespace();
+        final List<Json.Value> stage = parseArrayBody();
+        skipOrFail(RGHT_SQR_BRCKT);
+        return Json.value(stage);
     }
 
-    private void parseArrayBody(final Buffer<? super Json.Value> buffer) throws ParseException {
-        char next = cursor().hasNext() ? COMMA : 0;
-        while (COMMA == next) {
+    private List<Json.Value> parseArrayBody() throws ParseException {
+        final Buffer<Json.Value> buffer = Buffer.empty();
+        for (char next = commaIfNot(RGHT_SQR_BRCKT); next == COMMA; next = commaIfNext()) {
             buffer.add(parseValue());
-            next = peek();
-            if (COMMA == next) {
-                skip().skip(WHITESPACE);
-            }
         }
+        return FinalList.by(buffer);
     }
 
     private Json.Value parseString() throws ParseException {
@@ -140,5 +144,18 @@ final class Parser extends ParserBase {
                        .map(BigDecimal::new)
                        .map(Json::value)
                        .orElseThrow(() -> new ParseException("expected JSON number", cursor()));
+    }
+
+    private Parser skipWhitespace() {
+        cursor().skip(WHITESPACE);
+        return this;
+    }
+
+    private Parser skipOrFail(final char token) throws ParseException {
+        if (cursor().skip(token)) {
+            return this;
+        } else {
+            throw new ParseException("expected '%c'".formatted(token), cursor());
+        }
     }
 }
