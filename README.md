@@ -89,11 +89,11 @@ Java 17 or later
 
 * ☐ Pinned module streamable-galatea to 2.13.0 (still featured)
 * ☐ Pinned module collection-mneme to 2.13.0 (still featured)
-* ☐ Pinned module json-charon to 2.13.0 (still featured)
 * ☐ Pinned module records-triton to 2.13.0 (still featured)
 
 ### further
 
+* ☐ Pinned module json-charon to 2.14.0-SNAPSHOT (still featured)
 * ☐ Module arbitrary-mimas:
   * ☐ Removed deprecated items
 * ☐ Module streamable-galatea:
@@ -110,6 +110,7 @@ Java 17 or later
 
 * Module json-charon:
   * Added support for UTF16 character sequences ("\uXXXX")
+  * Fixed several flaws and bugs
 * Drafts:
   * Added module json-triton
 
