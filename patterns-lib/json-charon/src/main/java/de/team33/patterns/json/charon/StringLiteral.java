@@ -3,7 +3,6 @@ package de.team33.patterns.json.charon;
 import de.team33.patterns.enums.pan.Values;
 
 import java.util.Optional;
-import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 final class StringLiteral {
@@ -21,15 +20,6 @@ final class StringLiteral {
 
     static String parse(final Cursor cursor) throws ParseException {
         return new Parser(cursor).parse();
-    }
-
-    private static EscapeMapping mapping(final char symbol) {
-        return EscapeMapping.VALUES.findAny(value -> symbol == value.symbol)
-                                   .orElseThrow(() -> new IllegalStateException("Unexpected symbol: " + symbol));
-    }
-
-    private static Optional<EscapeMapping> mappingPlain(final char plain) {
-        return EscapeMapping.VALUES.findAny(value -> plain == value.plain);
     }
 
     private enum EscapeMapping {
@@ -71,33 +61,38 @@ final class StringLiteral {
             this.cursor = new Cursor(source);
         }
 
+        private static Optional<EscapeMapping> mapping(final char plain) {
+            return EscapeMapping.VALUES.findAny(value -> plain == value.plain);
+        }
+
+        private static String escape(final char next) {
+            return mapping(next).map(EscapeMapping::escaped)
+                                .orElseGet(() -> "\\u%04x".formatted((int) next));
+        }
+
         private String render() {
-            try {
-                builder.append('"');
-                while (cursor.hasNext()) {
-                    renderNext();
-                }
-                return builder.append('"').toString();
-            } catch (final ParseException e) {
-                throw new IllegalStateException("should not happen at all", e);
+            builder.append('"');
+            while (cursor.hasNext()) {
+                builder.append(next());
             }
+            return builder.append('"')
+                          .toString();
         }
 
-        private void renderNext() throws ParseException {
-            if (cursor.next(PLAIN_CHARS)
-                      .map(builder::append)
-                      .isEmpty()) {
-                final char special = cursor.next()
-                                           .orElseThrow(fault())
-                                           .charAt(0);
-                final String escaped = mappingPlain(special).map(EscapeMapping::escaped)
-                                                            .orElseGet(() -> "\\u%04x".formatted((int) special));
-                builder.append(escaped);
-            }
+        private String next() {
+            return cursor.next(PLAIN_CHARS)
+                         .orElseGet(this::nextEscape);
         }
 
-        private Supplier<ParseException> fault() {
-            return () -> new ParseException("expected at least one more character", cursor);
+        private String nextEscape() {
+            return cursor.next()
+                         .map(next -> escape(next.charAt(0)))
+                         .orElseThrow(this::fault);
+        }
+
+        private IllegalStateException fault() {
+            final String message = cursor.state().toMessage("expected at least one more character", "-");
+            return new IllegalStateException(message);
         }
     }
 
@@ -109,6 +104,11 @@ final class StringLiteral {
         private Parser(final Cursor cursor) {
             super(cursor);
             this.builder = new StringBuilder();
+        }
+
+        private static EscapeMapping mapping(final char symbol) {
+            return EscapeMapping.VALUES.findAny(value -> symbol == value.symbol)
+                                       .orElseThrow(() -> new IllegalStateException("Unexpected symbol: " + symbol));
         }
 
         private String parse() throws ParseException {
@@ -128,12 +128,12 @@ final class StringLiteral {
 
         private void parseEsc() throws ParseException {
             parseEsc(cursor().next(ESC_CHAR)
-                             .orElseThrow(fault(EXPECTED_PATTERN.formatted(ESC_CHAR)))
+                             .orElseThrow(() -> fault(EXPECTED_PATTERN.formatted(ESC_CHAR)))
                              .charAt(0));
         }
 
-        private Supplier<ParseException> fault(final String message) {
-            return () -> new ParseException(message, cursor());
+        private ParseException fault(final String message) {
+            return new ParseException(message, cursor());
         }
 
         private void parseEsc(final char symbol) throws ParseException {
@@ -148,12 +148,12 @@ final class StringLiteral {
         private char parseUTF16() throws ParseException {
             return cursor().next(UTF16_SEQUENCE)
                            .map(hex -> (char) Integer.parseInt(hex, 16))
-                           .orElseThrow(fault(EXPECTED_PATTERN.formatted(UTF16_SEQUENCE)));
+                           .orElseThrow(() -> fault(EXPECTED_PATTERN.formatted(UTF16_SEQUENCE)));
         }
 
         private void parsePlain() throws ParseException {
             builder.append(cursor().next(PLAIN_CHARS)
-                                   .orElseThrow(fault("expected at least one plain character")));
+                                   .orElseThrow(() -> fault("expected at least one plain character")));
         }
     }
 }
