@@ -15,9 +15,10 @@ final class Parser extends ParserBase {
     private static final Pattern NULL = Pattern.compile("null");
     private static final Pattern BOOLEAN = Pattern.compile("true|false");
     private static final Pattern START_VALUE = Pattern.compile("[{\\[\"ntf0-9-]");
-    private static final Pattern EOT = Pattern.compile("$");
     private static final char COMMA = ',';
     private static final char COLON = ':';
+    private static final String EXPECTED_JSON_VALUE =
+            "expected JSON value: one of {null, BOOLEAN, NUMBER, STRING, ARRAY, OBJECT}";
 
     Parser(final String source) {
         super(new Cursor(source));
@@ -31,20 +32,15 @@ final class Parser extends ParserBase {
     }
 
     private void peekEtx() throws CursorException {
-        try {
-            cursor().peek(EOT);
-        } catch (final CursorException e) {
-            throw new CursorException("expected end of text [␃]", e.state(), e);
+        if (cursor().hasNext()) {
+            throw new CursorException("expected end of text [␃]", cursor());
         }
     }
 
     private char peekStartValue() throws CursorException {
-        try {
-            return cursor().peek(START_VALUE).charAt(0);
-        } catch (final CursorException e) {
-            throw new CursorException("expected JSON value: one of {null, BOOLEAN, NUMBER, STRING, ARRAY, OBJECT}",
-                                      e.state(), e);
-        }
+        return cursor().peek(START_VALUE)
+                       .orElseThrow(() -> new CursorException(EXPECTED_JSON_VALUE, cursor()))
+                       .charAt(0);
     }
 
     private Json.Value parseValue() throws CursorException {
@@ -78,7 +74,7 @@ final class Parser extends ParserBase {
         char next = cursor().hasNext() ? COMMA : 0;
         while (COMMA == next) {
             parseMember(stage);
-            next = cursor().peek();
+            next = peek();
             if (COMMA == next) {
                 skip().skip(WHITESPACE);
             }
@@ -108,7 +104,7 @@ final class Parser extends ParserBase {
         char next = cursor().hasNext() ? COMMA : 0;
         while (COMMA == next) {
             buffer.add(parseValue());
-            next = cursor().peek();
+            next = peek();
             if (COMMA == next) {
                 skip().skip(WHITESPACE);
             }
@@ -126,33 +122,23 @@ final class Parser extends ParserBase {
 
     @SuppressWarnings("SameReturnValue")
     private Json.Value parseNull() throws CursorException {
-        final Cursor.State state = cursor().state();
-        try {
-            skip(NULL);
+        if (cursor().skip(NULL)) {
             return Json.NULL;
-        } catch (final CursorException e) {
-            throw new CursorException("expected JSON null", state, e);
+        } else {
+            throw new CursorException("expected JSON null", cursor());
         }
     }
 
     private Json.Value parseBoolean() throws CursorException {
-        final Cursor.State state = cursor().state();
-        try {
-            final String candidate = cursor().next(BOOLEAN);
-            return Json.value("true".equals(candidate));
-        } catch (final CursorException e) {
-            throw new CursorException("expected JSON boolean", state, e);
-        }
+        return cursor().next(BOOLEAN)
+                       .map(next -> Json.value("true".equals(next)))
+                       .orElseThrow(() -> new CursorException("expected JSON boolean", cursor()));
     }
 
     private Json.Value parseNumber() throws CursorException {
-        final Cursor.State state = cursor().state();
-        try {
-            final String candidate = cursor().next(NUMBER);
-            final BigDecimal number = new BigDecimal(candidate);
-            return Json.value(number);
-        } catch (final CursorException e) {
-            throw new CursorException("expected JSON number", state, e);
-        }
+        return cursor().next(NUMBER)
+                       .map(BigDecimal::new)
+                       .map(Json::value)
+                       .orElseThrow(() -> new CursorException("expected JSON number", cursor()));
     }
 }

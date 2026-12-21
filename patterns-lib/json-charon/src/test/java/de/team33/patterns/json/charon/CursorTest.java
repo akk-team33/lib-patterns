@@ -1,6 +1,7 @@
 package de.team33.patterns.json.charon;
 
 import de.team33.patterns.arbitrary.mimas.Generator;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -66,7 +67,9 @@ class CursorTest {
     @MethodSource("nextSingleCases")
     final void next_single(final NextCase given) {
         try {
-            final char result = given.cursor.next();
+            final char result = given.cursor.next()
+                                            .orElseThrow(() -> new CursorException("next_single", given.cursor))
+                                            .charAt(0);
             assertTrue(given.hasNext);
             assertEquals(given.character(), result);
             assertEquals(given.index + 1, given.cursor.index());
@@ -79,7 +82,8 @@ class CursorTest {
     @MethodSource("nextCases")
     final void next_Pattern(final NextCase given) {
         try {
-            final String result = given.cursor.next(given.pattern());
+            final String result = given.cursor.next(given.pattern())
+                                              .orElseThrow(() -> new CursorException("next_Pattern", given.cursor));
             assertTrue(given.hasNext);
             assertEquals(given.string(), result);
             assertEquals(given.index + result.length(), given.cursor.index());
@@ -92,7 +96,9 @@ class CursorTest {
     @MethodSource("nextSingleCases")
     final void peek_single(final NextCase given) {
         try {
-            final char result = given.cursor.peek();
+            final char result = given.cursor.peek()
+                                            .orElseThrow(() -> new CursorException("peek_single", given.cursor))
+                                            .charAt(0);
             assertTrue(given.hasNext);
             assertEquals(given.character(), result);
             assertEquals(given.index, given.cursor.index());
@@ -105,7 +111,8 @@ class CursorTest {
     @MethodSource("nextCases")
     final void peek_Pattern(final NextCase given) {
         try {
-            final String result = given.cursor.peek(given.pattern());
+            final String result = given.cursor.peek(given.pattern())
+                                              .orElseThrow(() -> new CursorException("peek_Pattern", given.cursor));
             assertTrue(given.hasNext);
             assertEquals(given.string(), result);
             assertEquals(given.index, given.cursor.index());
@@ -115,38 +122,63 @@ class CursorTest {
     }
 
     @ParameterizedTest
-    @MethodSource("nextCases")
-    final void skip_char(final NextCase given) {
-        try {
-            final Cursor result = given.cursor.skip(given.character());
+    @MethodSource("nextSingleCases")
+    final void skip_single(final NextCase given) {
+        if (given.cursor.skip()) {
             assertTrue(given.hasNext);
             assertEquals(given.index + 1, given.cursor.index());
-            assertSame(given.cursor, result);
-        } catch (final CursorException e) {
-            verify(given, e);
+        } else {
+            assertFalse(given.hasNext);
+            assertEquals(given.index, given.cursor.index());
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("nextCases")
+    final void skip_char(final NextCase given) {
+        if (given.cursor.skip(given.character())) {
+            assertTrue(given.hasNext);
+            assertEquals(given.index + 1, given.cursor.index());
+        } else {
+            assertFalse(given.hasNext);
+            assertEquals(given.index, given.cursor.index());
         }
     }
 
     @ParameterizedTest
     @MethodSource("nextCases")
     final void skip_Pattern(final NextCase given) {
-        try {
-            final Cursor result = given.cursor.skip(given.pattern());
+        if (given.cursor.skip(given.pattern())) {
             assertTrue(given.hasNext);
             assertEquals(given.index + 1, given.cursor.index());
-            assertSame(given.cursor, result);
-        } catch (final CursorException e) {
-            verify(given, e);
+        } else {
+            assertFalse(given.hasNext);
+            assertEquals(given.index, given.cursor.index());
         }
+    }
+
+    @Test
+    final void skip_Pattern_hitEnd() {
+        final Cursor cursor = new Cursor("abcde");
+        assertFalse(cursor.skip(Pattern.compile("a.*f")));
+        assertEquals(0, cursor.index());
+        assertTrue(cursor.hitBounds());
+    }
+
+    @Test
+    final void skip_Pattern_successDoesNotHitBounds() {
+        final Cursor cursor = new Cursor("abcde");
+        assertTrue(cursor.skip(Pattern.compile("a.*e")));
+        assertEquals(5, cursor.index());
+        assertFalse(cursor.hitBounds());
     }
 
     record NextCase(String text, int index, Cursor cursor, char character, boolean hasNext) {
 
         NextCase {
-            try {
-                cursor = new Cursor(text).skipBy(index);
-            } catch (final CursorException e) {
-                throw new IllegalStateException("should not happen", e);
+            cursor = new Cursor(text);
+            if (!cursor.skipBy(index)) {
+                throw new IllegalStateException("index out of range");
             }
         }
 

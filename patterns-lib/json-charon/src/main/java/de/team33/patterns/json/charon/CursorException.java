@@ -8,10 +8,14 @@ final class CursorException extends java.lang.Exception {
     private final Cursor.State state;
     private final boolean hitEtx;
 
-    CursorException(final String message, final Cursor.State state, final boolean hitEtx) {
+    private CursorException(final String message, final Cursor.State state, final boolean hitEtx) {
         super(state.toMessage(message, hitEtx ? "premature end of text" : "ordinary mismatch"));
         this.state = state;
         this.hitEtx = hitEtx;
+    }
+
+    CursorException(final String message, final Cursor cursor) {
+        this(message, cursor.state(), cursor.hitBounds());
     }
 
     CursorException(final String message, final Cursor.State state, final CursorException cause) {

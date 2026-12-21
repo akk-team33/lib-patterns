@@ -3,6 +3,7 @@ package de.team33.patterns.json.charon;
 import de.team33.patterns.enums.pan.Values;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 final class StringLiteral {
@@ -83,20 +84,26 @@ final class StringLiteral {
         }
 
         private void renderNext() throws CursorException {
-            try {
-                final String plain = cursor.next(PLAIN_CHARS);
-                builder.append(plain);
-            } catch (final CursorException ignored) {
-                final char special = cursor.next();
+            if (cursor.next(PLAIN_CHARS)
+                      .map(builder::append)
+                      .isEmpty()) {
+                final char special = cursor.next()
+                                           .orElseThrow(fault())
+                                           .charAt(0);
                 final String escaped = mappingPlain(special).map(EscapeMapping::escaped)
                                                             .orElseGet(() -> "\\u%04x".formatted((int) special));
                 builder.append(escaped);
             }
         }
+
+        private Supplier<CursorException> fault() {
+            return () -> new CursorException("expected at least one more character", cursor);
+        }
     }
 
     private static final class Parser extends ParserBase {
 
+        private static final String EXPECTED_PATTERN = "expected pattern '%s'";
         private final StringBuilder builder;
 
         private Parser(final Cursor cursor) {
@@ -105,21 +112,28 @@ final class StringLiteral {
         }
 
         private String parse() throws CursorException {
-            char peeked = skip('"').cursor().peek();
+            char peeked = skip('"').peek();
             while (peeked != '"') {
                 if ('\\' == peeked) {
+                    skip();
                     parseEsc();
                 } else {
                     parsePlain();
                 }
-                peeked = cursor().peek();
+                peeked = peek();
             }
             skip();
             return builder.toString();
         }
 
         private void parseEsc() throws CursorException {
-            parseEsc(skip('\\').cursor().next(ESC_CHAR).charAt(0));
+            parseEsc(cursor().next(ESC_CHAR)
+                             .orElseThrow(fault(EXPECTED_PATTERN.formatted(ESC_CHAR)))
+                             .charAt(0));
+        }
+
+        private Supplier<CursorException> fault(final String message) {
+            return () -> new CursorException(message, cursor());
         }
 
         private void parseEsc(final char symbol) throws CursorException {
@@ -132,12 +146,14 @@ final class StringLiteral {
 
         @SuppressWarnings({"MagicNumber", "NumericCastThatLosesPrecision"})
         private char parseUTF16() throws CursorException {
-            final String hex = cursor().next(UTF16_SEQUENCE);
-            return (char) Integer.parseInt(hex, 16);
+            return cursor().next(UTF16_SEQUENCE)
+                           .map(hex -> (char) Integer.parseInt(hex, 16))
+                           .orElseThrow(fault(EXPECTED_PATTERN.formatted(UTF16_SEQUENCE)));
         }
 
         private void parsePlain() throws CursorException {
-            builder.append(cursor().next(PLAIN_CHARS));
+            builder.append(cursor().next(PLAIN_CHARS)
+                                   .orElseThrow(fault("expected at least one plain character")));
         }
     }
 }

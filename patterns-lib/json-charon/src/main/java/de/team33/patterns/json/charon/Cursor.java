@@ -3,7 +3,7 @@ package de.team33.patterns.json.charon;
 import de.team33.patterns.lazy.janus.Lazy;
 
 import java.util.Objects;
-import java.util.function.Supplier;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -13,14 +13,16 @@ class Cursor {
 
     private final String text;
     private int index;
+    private boolean hitBounds;
 
     Cursor(final String text) {
-        this(text, 0);
+        this(text, 0, false);
     }
 
-    private Cursor(final String text, final int index) {
+    private Cursor(final String text, final int index, final boolean hitBounds) {
         this.text = Objects.requireNonNull(text);
         this.index = index;
+        this.hitBounds = hitBounds;
     }
 
     /**
@@ -28,6 +30,10 @@ class Cursor {
      */
     final int index() {
         return index;
+    }
+
+    final boolean hitBounds() {
+        return hitBounds;
     }
 
     /**
@@ -41,111 +47,49 @@ class Cursor {
      * Determines whether <em>this</em> cursor currently provides at least one next character.
      */
     final boolean hasNext() {
-        return index < text.length();
+        return matchBy(1).hasNext();
     }
 
     /**
      * Determines whether <em>this</em> cursor currently provides the given <em>token</em>.
      */
     final boolean hasNext(final char token) {
-        return hasNext() && (token == text.charAt(index));
+        return matchOf(token).hasNext();
     }
 
-    /**
-     * Returns the <em>next single character currently provided</em>* by <em>this</em> cursor
-     * and sets <em>this</em> cursor's index immediately behind the found character.
-     * <p>
-     * *The <em>next single character currently provided</em> is the character at the cursor's current index.
-     *
-     * @throws CursorException if the underlying text ends prematurely.
-     */
-    final char next() throws CursorException {
-        final char result = peek();
-        index += 1;
-        return result;
+    final Optional<String> next() throws CursorException {
+        return Optional.ofNullable(matchBy(1).next());
     }
 
-    /**
-     * Returns the <em>next fragment currently provided</em>* by <em>this</em> cursor
-     * that matches the given <em>pattern</em> and sets <em>this</em> cursor's index
-     * immediately behind the found fragment.
-     * <p>
-     * *The <em>next fragment currently provided</em> always begins at the cursor's current index.
-     *
-     * @throws CursorException if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
-     *                   or the underlying text ends prematurely.
-     */
-    final String next(final Pattern pattern) throws CursorException {
-        final String result = peek(pattern);
-        skipBy(result.length());
-        return result;
+    final Optional<String> next(final Pattern pattern) {
+        return Optional.ofNullable(matchOf(pattern).next());
     }
 
-    /**
-     * Returns the <em>next single character currently provided</em>* by <em>this</em> cursor. No side effects.
-     * <p>
-     * *The <em>next single character currently provided</em> is the character at the cursor's current index.
-     *
-     * @throws CursorException if the underlying text ends prematurely.
-     */
-    final char peek() throws CursorException {
-        if (hasNext()) {
-            return text.charAt(index);
-        } else {
-            throw new CursorException("expected at least one more character", state(), true);
-        }
+    final Optional<String> peek() {
+        return Optional.ofNullable(matchBy(1).peek());
     }
 
-    /**
-     * Returns the <em>next fragment currently provided</em>* by <em>this</em> cursor
-     * that matches the given <em>pattern</em>. No side effects.
-     * <p>
-     * *The <em>next fragment currently provided</em> always begins at the cursor's current index.
-     *
-     * @throws CursorException if the <em>next fragment currently provided</em> does not match the <em>pattern</em>
-     *                   or the underlying text ends prematurely.
-     */
-    final String peek(final Pattern pattern) throws CursorException {
-        return peek(nextMatcher(pattern), () -> "expected %s".formatted(pattern));
-    }
-
-    private String peek(final Matcher matcher, final Supplier<String> message) throws CursorException {
-        if (matcher.lookingAt()) {
-            return matcher.group();
-        } else {
-            throw new CursorException(message.get(), state(), matcher.hitEnd());
-        }
+    final Optional<String> peek(final Pattern pattern) throws CursorException {
+        return Optional.ofNullable(matchOf(pattern).peek());
     }
 
     /**
      * Moves <em>this</em> cursor's index forward by one character.
      *
-     * @return <em>this</em> cursor.
-     * @throws CursorException if the underlying text ends prematurely.
+     * @return {@code true} if the requested move has been possible and thus has actually been performed.
      */
-    final Cursor skip() throws CursorException {
-        return skipBy(1);
+    final boolean skip() {
+        return matchBy(1).skip();
     }
 
     /**
      * Moves <em>this</em> cursor's index forward by <em>delta</em> characters.
      * A negative <em>delta</em> moves the index backward.
      *
-     * @return <em>this</em> cursor.
-     * @throws CursorException if the underlying text ends (or starts) prematurely.
+     * @return {@code true} if the requested move has been possible and thus has actually been performed.
      */
-    final Cursor skipBy(final int delta) throws CursorException {
-        return skipTo((long) index + delta, () -> "cannot skip by %d".formatted(delta));
-    }
-
-    @SuppressWarnings("ParameterHidesMemberVariable")
-    private Cursor skipTo(final long index, final Supplier<String> message) throws CursorException {
-        if (0 <= index && index <= text.length()) {
-            this.index = (int) index;
-            return this;
-        } else {
-            throw new CursorException(message.get(), state(), true);
-        }
+    final boolean skipBy(final int delta) {
+        return matchBy(delta).skip();
     }
 
     /**
@@ -154,18 +98,10 @@ class Cursor {
      * <p>
      * *The <em>current text fragment</em> always begins at the cursor's current index.
      *
-     * @return <em>this</em> cursor.
-     * @throws CursorException if the <em>current text fragment</em> does not match the <em>token</em>
-     *                   or the underlying text ends prematurely.
+     * @return {@code true} if the requested move has been possible and thus has actually been performed.
      */
-    final Cursor skip(final char token) throws CursorException {
-        final boolean hasNext = hasNext();
-        if (hasNext && token == text.charAt(index)) {
-            index += 1;
-            return this;
-        } else {
-            throw new CursorException("expected '%c'".formatted(token), state(), !hasNext);
-        }
+    final boolean skip(final char token) {
+        return matchOf(token).skip();
     }
 
     /**
@@ -174,30 +110,75 @@ class Cursor {
      * <p>
      * *The <em>current text fragment</em> always begins at the cursor's current index.
      *
-     * @return <em>this</em> cursor.
-     * @throws CursorException if the <em>current text fragment</em> does not match the <em>pattern</em>
-     *                   or the underlying text ends prematurely.
+     * @return {@code true} if the requested move has been possible and thus has actually been performed.
      */
-    final Cursor skip(final Pattern pattern) throws CursorException {
-        return skip(nextMatcher(pattern), () -> "expected %s".formatted(pattern));
+    final boolean skip(final Pattern pattern) {
+        return matchOf(pattern).skip();
     }
 
-    private Cursor skip(final Matcher matcher, final Supplier<String> message) throws CursorException {
-        if (matcher.lookingAt()) {
-            index = matcher.end();
-            return this;
+    private Match matchBy(final int delta) {
+        final long newIndex = (long) index + delta;
+        if ((0 <= newIndex) && (newIndex <= text.length())) {
+            return matchTo((int) newIndex);
         } else {
-            throw new CursorException(message.get(), state(), matcher.hitEnd());
+            return mismatch(true);
         }
     }
 
-    private Matcher nextMatcher(final Pattern pattern) {
-        return pattern.matcher(text).region(index, text.length());
+    private Match matchOf(final char token) {
+        final boolean hit = index >= text.length();
+        if (hit || text.charAt(index) != token) {
+            return mismatch(hit);
+        } else {
+            return matchTo(index + 1);
+        }
     }
 
-    @SuppressWarnings("MethodMayBeStatic")
-    final <R> R to(final R result) {
-        return result;
+    private Match matchOf(final Pattern pattern) {
+        final Matcher matcher = pattern.matcher(text).region(index, text.length());
+        if (matcher.lookingAt()) {
+            return matchTo(matcher.end());
+        } else {
+            return mismatch(matcher.hitEnd());
+        }
+    }
+
+    private Match matchTo(final int end) {
+        return new Match(this, index, end, false);
+    }
+
+    private Match mismatch(final boolean hit) {
+        return new Match(this, index, ~index, hit);
+    }
+
+    private record Match(Cursor cursor, int start, int end, boolean hitBounds) {
+
+        private boolean hasNext() {
+            cursor.hitBounds = hitBounds;
+            return 0 <= end;
+        }
+
+        private boolean skip() {
+            if (hasNext()) {
+                cursor.index = end;
+                return true;
+            }
+            return false;
+        }
+
+        @SuppressWarnings("ReturnOfNull")
+        private String peek() {
+            return hasNext() ? subText() : null;
+        }
+
+        @SuppressWarnings("ReturnOfNull")
+        private String next() {
+            return skip() ? subText() : null;
+        }
+
+        private String subText() {
+            return cursor.text.substring(start, end);
+        }
     }
 
     private record Position(int rowIndex, int colIndex) {}
@@ -207,7 +188,7 @@ class Cursor {
      */
     static final class State {
 
-        private static final Pattern SUBTEXT = Pattern.compile(".{0,14}");
+        private static final Pattern SUBTEXT = Pattern.compile(".{0,14}", Pattern.DOTALL);
         private static final String MESSAGE = "%s%n" +
                                               "    found:  %s%n" +
                                               "    line:   %d%n" +
