@@ -116,7 +116,7 @@ public final class Json {
     public static Value parse(final String source) {
         try {
             return new Parser(source).parse();
-        } catch (final CursorException e) {
+        } catch (final ParseException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
     }

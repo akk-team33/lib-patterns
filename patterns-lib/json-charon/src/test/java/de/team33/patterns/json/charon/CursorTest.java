@@ -41,7 +41,7 @@ class CursorTest {
                          new NextCase(SUPPLY.anyString(16), 16, null, SUPPLY.anyChar(), false));
     }
 
-    private static void verify(final NextCase given, final CursorException caught) {
+    private static void verify(final NextCase given, final ParseException caught) {
         assertFalse(given.hasNext);
         assertEquals(given.index, given.cursor.index());
         if (caught.hitEtx()) {
@@ -68,12 +68,12 @@ class CursorTest {
     final void next_single(final NextCase given) {
         try {
             final char result = given.cursor.next()
-                                            .orElseThrow(() -> new CursorException("next_single", given.cursor))
+                                            .orElseThrow(() -> new ParseException("next_single", given.cursor))
                                             .charAt(0);
             assertTrue(given.hasNext);
             assertEquals(given.character(), result);
             assertEquals(given.index + 1, given.cursor.index());
-        } catch (final CursorException e) {
+        } catch (final ParseException e) {
             verify(given, e);
         }
     }
@@ -83,11 +83,11 @@ class CursorTest {
     final void next_Pattern(final NextCase given) {
         try {
             final String result = given.cursor.next(given.pattern())
-                                              .orElseThrow(() -> new CursorException("next_Pattern", given.cursor));
+                                              .orElseThrow(() -> new ParseException("next_Pattern", given.cursor));
             assertTrue(given.hasNext);
             assertEquals(given.string(), result);
             assertEquals(given.index + result.length(), given.cursor.index());
-        } catch (final CursorException e) {
+        } catch (final ParseException e) {
             verify(given, e);
         }
     }
@@ -97,12 +97,12 @@ class CursorTest {
     final void peek_single(final NextCase given) {
         try {
             final char result = given.cursor.peek()
-                                            .orElseThrow(() -> new CursorException("peek_single", given.cursor))
+                                            .orElseThrow(() -> new ParseException("peek_single", given.cursor))
                                             .charAt(0);
             assertTrue(given.hasNext);
             assertEquals(given.character(), result);
             assertEquals(given.index, given.cursor.index());
-        } catch (final CursorException e) {
+        } catch (final ParseException e) {
             verify(given, e);
         }
     }
@@ -112,11 +112,11 @@ class CursorTest {
     final void peek_Pattern(final NextCase given) {
         try {
             final String result = given.cursor.peek(given.pattern())
-                                              .orElseThrow(() -> new CursorException("peek_Pattern", given.cursor));
+                                              .orElseThrow(() -> new ParseException("peek_Pattern", given.cursor));
             assertTrue(given.hasNext);
             assertEquals(given.string(), result);
             assertEquals(given.index, given.cursor.index());
-        } catch (final CursorException e) {
+        } catch (final ParseException e) {
             verify(given, e);
         }
     }

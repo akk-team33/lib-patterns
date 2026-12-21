@@ -24,32 +24,32 @@ final class Parser extends ParserBase {
         super(new Cursor(source));
     }
 
-    Json.Value parse() throws CursorException {
+    Json.Value parse() throws ParseException {
         skip(WHITESPACE);
         final Json.Value result = parseValue();
         peekEtx();
         return result;
     }
 
-    private void peekEtx() throws CursorException {
+    private void peekEtx() throws ParseException {
         if (cursor().hasNext()) {
-            throw new CursorException("expected end of text [␃]", cursor());
+            throw new ParseException("expected end of text [␃]", cursor());
         }
     }
 
-    private char peekStartValue() throws CursorException {
+    private char peekStartValue() throws ParseException {
         return cursor().peek(START_VALUE)
-                       .orElseThrow(() -> new CursorException(EXPECTED_JSON_VALUE, cursor()))
+                       .orElseThrow(() -> new ParseException(EXPECTED_JSON_VALUE, cursor()))
                        .charAt(0);
     }
 
-    private Json.Value parseValue() throws CursorException {
+    private Json.Value parseValue() throws ParseException {
         final Json.Value result = parseValue(peekStartValue());
         skip(WHITESPACE);
         return result;
     }
 
-    private Json.Value parseValue(final char next) throws CursorException {
+    private Json.Value parseValue(final char next) throws ParseException {
         return switch (next) {
             case '{' -> parseObject();
             case '[' -> parseArray();
@@ -60,7 +60,7 @@ final class Parser extends ParserBase {
         };
     }
 
-    private Json.Value parseObject() throws CursorException {
+    private Json.Value parseObject() throws ParseException {
         skip('{').skip(WHITESPACE);
         final Map<String, Json.Value> stage = new LinkedHashMap<>();
         if (!cursor().hasNext('}')) {
@@ -70,7 +70,7 @@ final class Parser extends ParserBase {
         return Json.value(stage);
     }
 
-    private void parseObjectBody(final Map<? super String, ? super Json.Value> stage) throws CursorException {
+    private void parseObjectBody(final Map<? super String, ? super Json.Value> stage) throws ParseException {
         char next = cursor().hasNext() ? COMMA : 0;
         while (COMMA == next) {
             parseMember(stage);
@@ -81,7 +81,7 @@ final class Parser extends ParserBase {
         }
     }
 
-    private void parseMember(final Map<? super String, ? super Json.Value> stage) throws CursorException {
+    private void parseMember(final Map<? super String, ? super Json.Value> stage) throws ParseException {
         final Json.Value next = parseString();
         skip(WHITESPACE);
         final String name = next.asString();
@@ -90,7 +90,7 @@ final class Parser extends ParserBase {
         stage.put(name, value);
     }
 
-    private Json.Value parseArray() throws CursorException {
+    private Json.Value parseArray() throws ParseException {
         final Buffer<Json.Value> buffer = Buffer.empty();
         skip('[').skip(WHITESPACE);
         if (!cursor().hasNext(']')) {
@@ -100,7 +100,7 @@ final class Parser extends ParserBase {
         return Json.value(FinalList.by(buffer));
     }
 
-    private void parseArrayBody(final Buffer<? super Json.Value> buffer) throws CursorException {
+    private void parseArrayBody(final Buffer<? super Json.Value> buffer) throws ParseException {
         char next = cursor().hasNext() ? COMMA : 0;
         while (COMMA == next) {
             buffer.add(parseValue());
@@ -111,34 +111,34 @@ final class Parser extends ParserBase {
         }
     }
 
-    private Json.Value parseString() throws CursorException {
+    private Json.Value parseString() throws ParseException {
         final Cursor.State state = cursor().state();
         try {
             return Json.value(StringLiteral.parse(cursor()));
-        } catch (final CursorException e) {
-            throw new CursorException("expected JSON string literal", state, e);
+        } catch (final ParseException e) {
+            throw new ParseException("expected JSON string literal", state, e);
         }
     }
 
     @SuppressWarnings("SameReturnValue")
-    private Json.Value parseNull() throws CursorException {
+    private Json.Value parseNull() throws ParseException {
         if (cursor().skip(NULL)) {
             return Json.NULL;
         } else {
-            throw new CursorException("expected JSON null", cursor());
+            throw new ParseException("expected JSON null", cursor());
         }
     }
 
-    private Json.Value parseBoolean() throws CursorException {
+    private Json.Value parseBoolean() throws ParseException {
         return cursor().next(BOOLEAN)
                        .map(next -> Json.value("true".equals(next)))
-                       .orElseThrow(() -> new CursorException("expected JSON boolean", cursor()));
+                       .orElseThrow(() -> new ParseException("expected JSON boolean", cursor()));
     }
 
-    private Json.Value parseNumber() throws CursorException {
+    private Json.Value parseNumber() throws ParseException {
         return cursor().next(NUMBER)
                        .map(BigDecimal::new)
                        .map(Json::value)
-                       .orElseThrow(() -> new CursorException("expected JSON number", cursor()));
+                       .orElseThrow(() -> new ParseException("expected JSON number", cursor()));
     }
 }

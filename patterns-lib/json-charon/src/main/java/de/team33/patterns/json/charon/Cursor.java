@@ -57,7 +57,7 @@ class Cursor {
         return matchOf(token).hasNext();
     }
 
-    final Optional<String> next() throws CursorException {
+    final Optional<String> next() {
         return Optional.ofNullable(matchBy(1).next());
     }
 
@@ -69,7 +69,7 @@ class Cursor {
         return Optional.ofNullable(matchBy(1).peek());
     }
 
-    final Optional<String> peek(final Pattern pattern) throws CursorException {
+    final Optional<String> peek(final Pattern pattern) {
         return Optional.ofNullable(matchOf(pattern).peek());
     }
 

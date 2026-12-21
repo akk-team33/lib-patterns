@@ -19,7 +19,7 @@ final class StringLiteral {
         return new Renderer(source).render();
     }
 
-    static String parse(final Cursor cursor) throws CursorException {
+    static String parse(final Cursor cursor) throws ParseException {
         return new Parser(cursor).parse();
     }
 
@@ -78,12 +78,12 @@ final class StringLiteral {
                     renderNext();
                 }
                 return builder.append('"').toString();
-            } catch (final CursorException e) {
+            } catch (final ParseException e) {
                 throw new IllegalStateException("should not happen at all", e);
             }
         }
 
-        private void renderNext() throws CursorException {
+        private void renderNext() throws ParseException {
             if (cursor.next(PLAIN_CHARS)
                       .map(builder::append)
                       .isEmpty()) {
@@ -96,8 +96,8 @@ final class StringLiteral {
             }
         }
 
-        private Supplier<CursorException> fault() {
-            return () -> new CursorException("expected at least one more character", cursor);
+        private Supplier<ParseException> fault() {
+            return () -> new ParseException("expected at least one more character", cursor);
         }
     }
 
@@ -111,7 +111,7 @@ final class StringLiteral {
             this.builder = new StringBuilder();
         }
 
-        private String parse() throws CursorException {
+        private String parse() throws ParseException {
             char peeked = skip('"').peek();
             while (peeked != '"') {
                 if ('\\' == peeked) {
@@ -126,17 +126,17 @@ final class StringLiteral {
             return builder.toString();
         }
 
-        private void parseEsc() throws CursorException {
+        private void parseEsc() throws ParseException {
             parseEsc(cursor().next(ESC_CHAR)
                              .orElseThrow(fault(EXPECTED_PATTERN.formatted(ESC_CHAR)))
                              .charAt(0));
         }
 
-        private Supplier<CursorException> fault(final String message) {
-            return () -> new CursorException(message, cursor());
+        private Supplier<ParseException> fault(final String message) {
+            return () -> new ParseException(message, cursor());
         }
 
-        private void parseEsc(final char symbol) throws CursorException {
+        private void parseEsc(final char symbol) throws ParseException {
             if ('u' == symbol) {
                 builder.append(parseUTF16());
             } else {
@@ -145,13 +145,13 @@ final class StringLiteral {
         }
 
         @SuppressWarnings({"MagicNumber", "NumericCastThatLosesPrecision"})
-        private char parseUTF16() throws CursorException {
+        private char parseUTF16() throws ParseException {
             return cursor().next(UTF16_SEQUENCE)
                            .map(hex -> (char) Integer.parseInt(hex, 16))
                            .orElseThrow(fault(EXPECTED_PATTERN.formatted(UTF16_SEQUENCE)));
         }
 
-        private void parsePlain() throws CursorException {
+        private void parsePlain() throws ParseException {
             builder.append(cursor().next(PLAIN_CHARS)
                                    .orElseThrow(fault("expected at least one plain character")));
         }

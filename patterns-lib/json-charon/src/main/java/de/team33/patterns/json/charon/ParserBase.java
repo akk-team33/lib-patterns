@@ -15,34 +15,34 @@ class ParserBase {
         return cursor;
     }
 
-    final ParserBase skip() throws CursorException {
+    final ParserBase skip() throws ParseException {
         if (cursor.skip()) {
             return this;
         } else {
-            throw new CursorException(EXPECTED_MORE, cursor);
+            throw new ParseException(EXPECTED_MORE, cursor);
         }
     }
 
-    final ParserBase skip(final char token) throws CursorException {
+    final ParserBase skip(final char token) throws ParseException {
         if (cursor.skip(token)) {
             return this;
         } else {
-            throw new CursorException("expected '%c'".formatted(token), cursor);
+            throw new ParseException("expected '%c'".formatted(token), cursor);
         }
     }
 
     @SuppressWarnings("UnusedReturnValue")
-    final ParserBase skip(final Pattern pattern) throws CursorException {
+    final ParserBase skip(final Pattern pattern) throws ParseException {
         if (cursor.skip(pattern)) {
             return this;
         } else {
-            throw new CursorException("expected '%s'".formatted(pattern), cursor);
+            throw new ParseException("expected '%s'".formatted(pattern), cursor);
         }
     }
 
-    final char peek() throws CursorException {
+    final char peek() throws ParseException {
         return cursor.peek()
-                     .orElseThrow(() -> new CursorException(EXPECTED_MORE, cursor))
+                     .orElseThrow(() -> new ParseException(EXPECTED_MORE, cursor))
                      .charAt(0);
     }
 }
