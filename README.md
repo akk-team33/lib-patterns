@@ -109,7 +109,9 @@ Java 17 or later
 ### 2.14.0-SNAPSHOT
 
 * Module json-charon:
+  * Introduced a Cursor (internal)
   * Added support for UTF16 character sequences ("\uXXXX")
+  * Improved reporting of invalid states.
   * Fixed several flaws and bugs
 * Drafts:
   * Added module json-triton
