@@ -1,4 +1,4 @@
-package de.team33.patterns.json.charon;
+package de.team33.patterns.cursor.alpha;
 
 import de.team33.patterns.lazy.janus.Lazy;
 
@@ -7,7 +7,11 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-class Cursor {
+/**
+ * This class does not provide a stable interface or implementation.
+ * Do not refer from outside this module!
+ */
+public class Cursor {
 
     private static final Pattern LINE_BREAK = Pattern.compile("\\r\\n?|\\n");
 
@@ -15,7 +19,7 @@ class Cursor {
     private int index;
     private boolean hitBounds;
 
-    Cursor(final String text) {
+    public Cursor(final String text) {
         this(text, 0, false);
     }
 
@@ -28,40 +32,40 @@ class Cursor {
     /**
      * Returns <em>this</em> cursor's current index.
      */
-    final int index() {
+    public final int index() {
         return index;
     }
 
-    final boolean hitBounds() {
+    public final boolean hitBounds() {
         return hitBounds;
     }
 
     /**
      * Returns <em>this</em> cursor's current {@link State}.
      */
-    final State state() {
+    public final State state() {
         return new State(text, index);
     }
 
     /**
      * Determines whether <em>this</em> cursor currently provides at least one next character.
      */
-    final boolean hasNext() {
+    public final boolean hasNext() {
         return matchBy(1).hasNext();
     }
 
     /**
      * Determines whether <em>this</em> cursor currently provides the given <em>token</em>.
      */
-    final boolean hasNext(final char token) {
+    public final boolean hasNext(final char token) {
         return matchOf(token).hasNext();
     }
 
-    final Optional<String> peek() {
+    public final Optional<String> peek() {
         return Optional.ofNullable(matchBy(1).peek());
     }
 
-    final Optional<String> peek(final Pattern pattern) {
+    public final Optional<String> peek(final Pattern pattern) {
         return Optional.ofNullable(matchOf(pattern).peek());
     }
 
@@ -70,7 +74,7 @@ class Cursor {
      *
      * @return {@code true} if the requested move has been possible and thus has actually been performed.
      */
-    final boolean skip() {
+    public final boolean skip() {
         return matchBy(1).skip();
     }
 
@@ -80,7 +84,7 @@ class Cursor {
      *
      * @return {@code true} if the requested move has been possible and thus has actually been performed.
      */
-    final boolean skipBy(final int delta) {
+    public final boolean skipBy(final int delta) {
         return matchBy(delta).skip();
     }
 
@@ -92,7 +96,7 @@ class Cursor {
      *
      * @return {@code true} if the requested move has been possible and thus has actually been performed.
      */
-    final boolean skip(final char token) {
+    public final boolean skip(final char token) {
         return matchOf(token).skip();
     }
 
@@ -104,15 +108,15 @@ class Cursor {
      *
      * @return {@code true} if the requested move has been possible and thus has actually been performed.
      */
-    final boolean skip(final Pattern pattern) {
+    public final boolean skip(final Pattern pattern) {
         return matchOf(pattern).skip();
     }
 
-    final Optional<String> next() {
+    public final Optional<String> next() {
         return Optional.ofNullable(matchBy(1).next());
     }
 
-    final Optional<String> next(final Pattern pattern) {
+    public final Optional<String> next(final Pattern pattern) {
         return Optional.ofNullable(matchOf(pattern).next());
     }
 
@@ -144,21 +148,41 @@ class Cursor {
     }
 
     private Match matchTo(final int end) {
-        return new Match(this, index, end, false);
+        return new Match(this, end);
     }
 
     private Match mismatch(final boolean hit) {
-        return new Match(this, index, ~index, hit);
+        return new Match(this, hit);
     }
 
-    private record Match(Cursor cursor, int start, int end, boolean hitBounds) {
+    static final class Match {
 
-        private boolean hasNext() {
+        private final Cursor cursor;
+        private final int start;
+        private final int end;
+        private final boolean hitBounds;
+
+        private Match(final Cursor cursor, final int start, final int end, final boolean hitBounds) {
+            this.cursor = cursor;
+            this.start = start;
+            this.end = end;
+            this.hitBounds = hitBounds;
+        }
+
+        Match(final Cursor cursor, final int end) {
+            this(cursor, cursor.index(), end, false);
+        }
+
+        Match(final Cursor cursor, final boolean hitBounds) {
+            this(cursor, cursor.index(), ~cursor.index(), hitBounds);
+        }
+
+        final boolean hasNext() {
             cursor.hitBounds = hitBounds;
             return 0 <= end;
         }
 
-        private boolean skip() {
+        final boolean skip() {
             if (hasNext()) {
                 cursor.index = end;
                 return true;
@@ -167,12 +191,12 @@ class Cursor {
         }
 
         @SuppressWarnings("ReturnOfNull")
-        private String peek() {
+        final String peek() {
             return hasNext() ? subText() : null;
         }
 
         @SuppressWarnings("ReturnOfNull")
-        private String next() {
+        final String next() {
             return skip() ? subText() : null;
         }
 
@@ -186,7 +210,7 @@ class Cursor {
     /**
      * Represents a snapshot of a cursor's state.
      */
-    static final class State {
+    public static final class State {
 
         private static final Pattern SUBTEXT = Pattern.compile(".{0,14}", Pattern.DOTALL);
         private static final String MESSAGE = "%s%n" +
@@ -242,7 +266,7 @@ class Cursor {
             return position.get().colIndex;
         }
 
-        final String toMessage(final String head, final String note) {
+        public final String toMessage(final String head, final String note) {
             return MESSAGE.formatted(head, subtext(), rowIndex() + 1, colIndex() + 1, note);
         }
     }

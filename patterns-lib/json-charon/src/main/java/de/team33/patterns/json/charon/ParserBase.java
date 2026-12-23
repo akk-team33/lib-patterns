@@ -1,5 +1,7 @@
 package de.team33.patterns.json.charon;
 
+import de.team33.patterns.cursor.alpha.Cursor;
+
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;

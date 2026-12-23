@@ -1,5 +1,7 @@
 package de.team33.patterns.json.charon;
 
+import de.team33.patterns.cursor.alpha.Cursor;
+
 /**
  * Defines an exception that may be thrown during a {@link Cursor} operation.
  */

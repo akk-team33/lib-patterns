@@ -1,6 +1,7 @@
 package de.team33.patterns.json.charon;
 
 import de.team33.patterns.arbitrary.mimas.Generator;
+import de.team33.patterns.cursor.alpha.Cursor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
