@@ -57,14 +57,6 @@ class Cursor {
         return matchOf(token).hasNext();
     }
 
-    final Optional<String> next() {
-        return Optional.ofNullable(matchBy(1).next());
-    }
-
-    final Optional<String> next(final Pattern pattern) {
-        return Optional.ofNullable(matchOf(pattern).next());
-    }
-
     final Optional<String> peek() {
         return Optional.ofNullable(matchBy(1).peek());
     }
@@ -114,6 +106,14 @@ class Cursor {
      */
     final boolean skip(final Pattern pattern) {
         return matchOf(pattern).skip();
+    }
+
+    final Optional<String> next() {
+        return Optional.ofNullable(matchBy(1).next());
+    }
+
+    final Optional<String> next(final Pattern pattern) {
+        return Optional.ofNullable(matchOf(pattern).next());
     }
 
     private Match matchBy(final int delta) {

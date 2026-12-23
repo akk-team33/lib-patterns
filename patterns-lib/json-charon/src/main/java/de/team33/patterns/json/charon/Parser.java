@@ -18,10 +18,10 @@ final class Parser extends ParserBase {
     private static final Pattern START_VALUE = Pattern.compile("[{\\[\"ntf0-9-]");
     private static final char COMMA = ',';
     private static final char COLON = ':';
-    private static final char LEFT_CRL_BRCKT = '{';
-    private static final char RGHT_CRL_BRCKT = '}';
-    private static final char LEFT_SQR_BRCKT = '[';
-    private static final char RGHT_SQR_BRCKT = ']';
+    private static final char LEFT_CRL_BRACKET = '{';
+    private static final char RIGHT_CRL_BRACKET = '}';
+    private static final char LEFT_SQR_BRACKET = '[';
+    private static final char RIGHT_SQR_BRACKET = ']';
     private static final String EXPECTED_JSON_VALUE =
             "expected JSON value: one of {null, BOOLEAN, NUMBER, STRING, ARRAY, OBJECT}";
 
@@ -36,30 +36,6 @@ final class Parser extends ParserBase {
         return result;
     }
 
-    private void peekEtx() throws ParseException {
-        if (cursor().hasNext()) {
-            throw new ParseException("expected end of text [␃]", cursor());
-        }
-    }
-
-    private char peekStartValue() throws ParseException {
-        return cursor().peek(START_VALUE)
-                       .orElseThrow(() -> new ParseException(EXPECTED_JSON_VALUE, cursor()))
-                       .charAt(0);
-    }
-
-    private char commaIfNot(final char end) {
-        return cursor().hasNext(end) ? end : COMMA;
-    }
-
-    private char commaIfNext() throws ParseException {
-        if (cursor().skip(COMMA)) {
-            skipWhitespace();
-            return COMMA;
-        }
-        return peekOrFail();
-    }
-
     private Json.Value parseValue() throws ParseException {
         final Json.Value result = parseValue(peekStartValue());
         skipWhitespace();
@@ -68,8 +44,8 @@ final class Parser extends ParserBase {
 
     private Json.Value parseValue(final char next) throws ParseException {
         return switch (next) {
-            case LEFT_CRL_BRCKT -> parseObject();
-            case LEFT_SQR_BRCKT -> parseArray();
+            case LEFT_CRL_BRACKET -> parseObject();
+            case LEFT_SQR_BRACKET -> parseArray();
             case '"' -> parseString();
             case 'n' -> parseNull();
             case 't', 'f' -> parseBoolean();
@@ -78,15 +54,15 @@ final class Parser extends ParserBase {
     }
 
     private Json.Value parseObject() throws ParseException {
-        skipOrFail(LEFT_CRL_BRCKT).skipWhitespace();
+        skipOrFail(LEFT_CRL_BRACKET).skipWhitespace();
         final Map<String, Json.Value> stage = parseObjectBody();
-        skipOrFail(RGHT_CRL_BRCKT);
+        skipOrFail(RIGHT_CRL_BRACKET);
         return Json.value(stage);
     }
 
     private Map<String, Json.Value> parseObjectBody() throws ParseException {
         final Buffer<Map.Entry<String, Json.Value>> buffer = Buffer.empty();
-        for (char next = commaIfNot(RGHT_CRL_BRCKT); next == COMMA; next = commaIfNext()) {
+        for (char next = commaIfNot(RIGHT_CRL_BRACKET); next == COMMA; next = commaIfNext()) {
             buffer.add(parseMember());
         }
         return FinalMap.by(buffer);
@@ -101,15 +77,15 @@ final class Parser extends ParserBase {
     }
 
     private Json.Value parseArray() throws ParseException {
-        skipOrFail(LEFT_SQR_BRCKT).skipWhitespace();
+        skipOrFail(LEFT_SQR_BRACKET).skipWhitespace();
         final List<Json.Value> stage = parseArrayBody();
-        skipOrFail(RGHT_SQR_BRCKT);
+        skipOrFail(RIGHT_SQR_BRACKET);
         return Json.value(stage);
     }
 
     private List<Json.Value> parseArrayBody() throws ParseException {
         final Buffer<Json.Value> buffer = Buffer.empty();
-        for (char next = commaIfNot(RGHT_SQR_BRCKT); next == COMMA; next = commaIfNext()) {
+        for (char next = commaIfNot(RIGHT_SQR_BRACKET); next == COMMA; next = commaIfNext()) {
             buffer.add(parseValue());
         }
         return FinalList.by(buffer);
@@ -126,36 +102,58 @@ final class Parser extends ParserBase {
 
     @SuppressWarnings("SameReturnValue")
     private Json.Value parseNull() throws ParseException {
-        if (cursor().skip(NULL)) {
+        if (skip(NULL)) {
             return Json.NULL;
         } else {
-            throw new ParseException("expected JSON null", cursor());
+            throw report("expected JSON null").get();
         }
     }
 
     private Json.Value parseBoolean() throws ParseException {
-        return cursor().next(BOOLEAN)
-                       .map(next -> Json.value("true".equals(next)))
-                       .orElseThrow(() -> new ParseException("expected JSON boolean", cursor()));
+        return next(BOOLEAN).map(next -> Json.value("true".equals(next)))
+                            .orElseThrow(report("expected JSON boolean"));
     }
 
     private Json.Value parseNumber() throws ParseException {
-        return cursor().next(NUMBER)
-                       .map(BigDecimal::new)
-                       .map(Json::value)
-                       .orElseThrow(() -> new ParseException("expected JSON number", cursor()));
+        return next(NUMBER).map(BigDecimal::new)
+                           .map(Json::value)
+                           .orElseThrow(report("expected JSON number"));
+    }
+
+    private void peekEtx() throws ParseException {
+        if (hasNext()) {
+            throw report("expected end of text [␃]").get();
+        }
+    }
+
+    private char peekStartValue() throws ParseException {
+        return peek(START_VALUE)
+                .orElseThrow(report(EXPECTED_JSON_VALUE))
+                .charAt(0);
+    }
+
+    private char commaIfNot(final char end) {
+        return hasNext(end) ? end : COMMA;
+    }
+
+    private char commaIfNext() throws ParseException {
+        if (skip(COMMA)) {
+            skipWhitespace();
+            return COMMA;
+        }
+        return peek();
     }
 
     private Parser skipWhitespace() {
-        cursor().skip(WHITESPACE);
+        skip(WHITESPACE);
         return this;
     }
 
     private Parser skipOrFail(final char token) throws ParseException {
-        if (cursor().skip(token)) {
+        if (skip(token)) {
             return this;
         } else {
-            throw new ParseException("expected '%c'".formatted(token), cursor());
+            throw reportBy(token).get();
         }
     }
 }

@@ -1,5 +1,9 @@
 package de.team33.patterns.json.charon;
 
+import java.util.Optional;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
+
 class ParserBase {
 
     private static final String EXPECTED_MORE = "expected at least one more character";
@@ -13,9 +17,45 @@ class ParserBase {
         return cursor;
     }
 
-    final char peekOrFail() throws ParseException {
+    final boolean hasNext() {
+        return cursor.hasNext();
+    }
+
+    final boolean hasNext(final char token) {
+        return cursor.hasNext(token);
+    }
+
+    final char peek() throws ParseException {
         return cursor.peek()
-                     .orElseThrow(() -> new ParseException(EXPECTED_MORE, cursor))
+                     .orElseThrow(report(EXPECTED_MORE))
                      .charAt(0);
+    }
+
+    final Optional<String> peek(final Pattern pattern) {
+        return cursor.peek(pattern);
+    }
+
+    final boolean skip(final char token) {
+        return cursor.skip(token);
+    }
+
+    final boolean skip(final Pattern pattern) {
+        return cursor.skip(pattern);
+    }
+
+    final Optional<String> next(final Pattern pattern) {
+        return cursor.next(pattern);
+    }
+
+    final Supplier<ParseException> reportBy(final char token) {
+        return () -> new ParseException("expected '%c'".formatted(token), cursor);
+    }
+
+    final Supplier<ParseException> reportBy(final Pattern pattern) {
+        return () -> new ParseException("expected pattern <%s>".formatted(pattern), cursor);
+    }
+
+    final Supplier<ParseException> report(final String message) {
+        return () -> new ParseException(message, cursor);
     }
 }

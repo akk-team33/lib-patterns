@@ -98,8 +98,7 @@ final class StringLiteral {
 
     private static final class Parser extends ParserBase {
 
-        private static final String EXPECTED_PATTERN = "expected pattern '%s'";
-        private static final char QUOTATION_MARH = '"';
+        private static final char QUOTE = '"';
 
         private final StringBuilder builder;
 
@@ -115,8 +114,8 @@ final class StringLiteral {
 
         private String parse() throws ParseException {
             skipQuotationMark();
-            for (char peeked = peekOrFail(); peeked != QUOTATION_MARH; peeked = peekOrFail()) {
-                if (cursor().skip('\\')) {
+            for (char peeked = peek(); peeked != QUOTE; peeked = peek()) {
+                if (skip('\\')) {
                     parseEsc();
                 } else {
                     parsePlain();
@@ -127,19 +126,15 @@ final class StringLiteral {
         }
 
         private void skipQuotationMark() throws ParseException {
-            if (!cursor().skip(QUOTATION_MARH)) {
-                throw fault("expected '\"'");
+            if (!skip(QUOTE)) {
+                throw reportBy(QUOTE).get();
             }
         }
 
         private void parseEsc() throws ParseException {
-            parseEsc(cursor().next(ESC_CHAR)
-                             .orElseThrow(() -> fault(EXPECTED_PATTERN.formatted(ESC_CHAR)))
+            parseEsc(next(ESC_CHAR)
+                             .orElseThrow(reportBy(ESC_CHAR))
                              .charAt(0));
-        }
-
-        private ParseException fault(final String message) {
-            return new ParseException(message, cursor());
         }
 
         private void parseEsc(final char symbol) throws ParseException {
@@ -152,14 +147,14 @@ final class StringLiteral {
 
         @SuppressWarnings({"MagicNumber", "NumericCastThatLosesPrecision"})
         private char parseUTF16() throws ParseException {
-            return cursor().next(UTF16_SEQUENCE)
+            return next(UTF16_SEQUENCE)
                            .map(hex -> (char) Integer.parseInt(hex, 16))
-                           .orElseThrow(() -> fault(EXPECTED_PATTERN.formatted(UTF16_SEQUENCE)));
+                           .orElseThrow(reportBy(UTF16_SEQUENCE));
         }
 
         private void parsePlain() throws ParseException {
-            builder.append(cursor().next(PLAIN_CHARS)
-                                   .orElseThrow(() -> fault("expected at least one plain character")));
+            builder.append(next(PLAIN_CHARS)
+                                   .orElseThrow(report("expected at least one plain character")));
         }
     }
 }
