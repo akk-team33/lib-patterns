@@ -3,7 +3,6 @@ package de.team33.patterns.cursor.alpha;
 import de.team33.patterns.lazy.janus.Lazy;
 
 import java.util.Objects;
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -49,82 +48,17 @@ public class Cursor {
     }
 
     /**
-     * Determines whether <em>this</em> cursor currently provides at least one next character.
+     * Returns a {@link Match} that determines the presence of a single next character.
      */
-    public final boolean hasNext() {
-        return match().hasNext();
-    }
-
-    /**
-     * Determines whether <em>this</em> cursor currently provides the given <em>token</em>.
-     */
-    public final boolean hasNext(final char token) {
-        return match(token).hasNext();
-    }
-
-    public final Optional<String> peek() {
-        return match().peek();
-    }
-
-    public final Optional<String> peek(final Pattern pattern) {
-        return match(pattern).peek();
-    }
-
-    /**
-     * Moves <em>this</em> cursor's index forward by one character.
-     *
-     * @return {@code true} if the requested move has been possible and thus has actually been performed.
-     */
-    public final boolean skip() {
-        return match().skip();
-    }
-
-    /**
-     * Moves <em>this</em> cursor's index forward by <em>delta</em> characters.
-     * A negative <em>delta</em> moves the index backward.
-     *
-     * @return {@code true} if the requested move has been possible and thus has actually been performed.
-     */
-    public final boolean skipBy(final int delta) {
-        return match(delta).skip();
-    }
-
-    /**
-     * Moves <em>this</em> cursor's index to the position immediately behind the <em>current text fragment</em>*,
-     * which must match the given <em>token</em>.
-     * <p>
-     * *The <em>current text fragment</em> always begins at the cursor's current index.
-     *
-     * @return {@code true} if the requested move has been possible and thus has actually been performed.
-     */
-    public final boolean skip(final char token) {
-        return match(token).skip();
-    }
-
-    /**
-     * Moves <em>this</em> cursor's index to the position immediately behind the <em>current text fragment</em>*,
-     * which must match the given <em>pattern</em>.
-     * <p>
-     * *The <em>current text fragment</em> always begins at the cursor's current index.
-     *
-     * @return {@code true} if the requested move has been possible and thus has actually been performed.
-     */
-    public final boolean skip(final Pattern pattern) {
-        return match(pattern).skip();
-    }
-
-    public final Optional<String> next() {
-        return match(1).next();
-    }
-
-    public final Optional<String> next(final Pattern pattern) {
-        return match(pattern).next();
-    }
-
     public final Match match() {
         return match(1);
     }
 
+    /**
+     * Returns a {@link Match} that determines the presence of <em>delta</em> next characters.
+     * <p>
+     * if <em>delta</em> is negative it effectively determines previous characters.
+     */
     @SuppressWarnings("OverloadedMethodsWithSameNumberOfParameters")
     public final Match match(final int delta) {
         final long newIndex = (long) index + delta;
@@ -135,6 +69,10 @@ public class Cursor {
         }
     }
 
+    /**
+     * Returns a {@link Match} that determines the presence of a single next character
+     * that equals the given <em>token</em>.
+     */
     @SuppressWarnings("OverloadedMethodsWithSameNumberOfParameters")
     public final Match match(final char token) {
         final boolean hit = index >= text.length();
@@ -145,6 +83,10 @@ public class Cursor {
         }
     }
 
+    /**
+     * Returns a {@link Match} that determines the presence of a next character sequence
+     * that matches the given <em>pattern</em>.
+     */
     public final Match match(final Pattern pattern) {
         final Matcher matcher = pattern.matcher(text).region(index, text.length());
         if (matcher.lookingAt()) {
