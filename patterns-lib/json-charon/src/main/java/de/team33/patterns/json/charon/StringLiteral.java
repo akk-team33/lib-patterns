@@ -73,7 +73,7 @@ final class StringLiteral {
 
         private String render() {
             builder.append('"');
-            while (cursor.match().hasNext()) {
+            while (cursor.next().isReal()) {
                 builder.append(next());
             }
             return builder.append('"')
@@ -81,12 +81,12 @@ final class StringLiteral {
         }
 
         private String next() {
-            return cursor.match(PLAIN_CHARS).next()
+            return cursor.next(PLAIN_CHARS).take()
                          .orElseGet(this::nextEscape);
         }
 
         private String nextEscape() {
-            return cursor.match().next()
+            return cursor.next().take()
                          .map(next -> escape(next.charAt(0)))
                          .orElseThrow(this::fault);
         }

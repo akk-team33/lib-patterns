@@ -20,33 +20,33 @@ class ParserBase {
     }
 
     final boolean hasNext() {
-        return cursor.match().hasNext();
+        return cursor.next().isReal();
     }
 
     final boolean hasNext(final char token) {
-        return cursor.match(token).hasNext();
+        return cursor.next(token).isReal();
     }
 
     final char peek() throws ParseException {
-        return cursor.match().peek()
+        return cursor.next().peek()
                      .orElseThrow(report(EXPECTED_MORE))
                      .charAt(0);
     }
 
     final Optional<String> peek(final Pattern pattern) {
-        return cursor.match(pattern).peek();
+        return cursor.next(pattern).peek();
     }
 
     final boolean skip(final char token) {
-        return cursor.match(token).skip();
+        return cursor.next(token).skip();
     }
 
     final boolean skip(final Pattern pattern) {
-        return cursor.match(pattern).skip();
+        return cursor.next(pattern).skip();
     }
 
     final Optional<String> next(final Pattern pattern) {
-        return cursor.match(pattern).next();
+        return cursor.next(pattern).take();
     }
 
     final Supplier<ParseException> reportBy(final char token) {

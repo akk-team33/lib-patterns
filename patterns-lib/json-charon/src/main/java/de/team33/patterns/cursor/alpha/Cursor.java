@@ -36,6 +36,10 @@ public class Cursor {
         return index;
     }
 
+    /**
+     * Determines whether the last query on <em>this</em> cursor hit a boundary of the underlying text
+     * without the query being able to complete successfully.
+     */
     public final boolean hitBounds() {
         return hitBounds;
     }
@@ -50,8 +54,8 @@ public class Cursor {
     /**
      * Returns a {@link Match} that determines the presence of a single next character.
      */
-    public final Match match() {
-        return match(1);
+    public final Match next() {
+        return next(1);
     }
 
     /**
@@ -60,7 +64,7 @@ public class Cursor {
      * if <em>delta</em> is negative it effectively determines previous characters.
      */
     @SuppressWarnings("OverloadedMethodsWithSameNumberOfParameters")
-    public final Match match(final int delta) {
+    public final Match next(final int delta) {
         final long newIndex = (long) index + delta;
         if ((0 <= newIndex) && (newIndex <= text.length())) {
             return new MyMatch((int) newIndex);
@@ -74,7 +78,7 @@ public class Cursor {
      * that equals the given <em>token</em>.
      */
     @SuppressWarnings("OverloadedMethodsWithSameNumberOfParameters")
-    public final Match match(final char token) {
+    public final Match next(final char token) {
         final boolean hit = index >= text.length();
         if (hit || text.charAt(index) != token) {
             return new MyMatch(hit);
@@ -87,7 +91,7 @@ public class Cursor {
      * Returns a {@link Match} that determines the presence of a next character sequence
      * that matches the given <em>pattern</em>.
      */
-    public final Match match(final Pattern pattern) {
+    public final Match next(final Pattern pattern) {
         final Matcher matcher = pattern.matcher(text).region(index, text.length());
         if (matcher.lookingAt()) {
             return new MyMatch(matcher.end());
@@ -116,14 +120,14 @@ public class Cursor {
             return Cursor.this.text;
         }
 
-        public final boolean hasNext() {
+        public final boolean isReal() {
             Cursor.this.hitBounds = hitBounds;
             return end() >= 0;
         }
 
         public final boolean skip() {
-            if (hasNext()) {
-                index = end();
+            if (isReal()) {
+                Cursor.this.index = end();
                 return true;
             }
             return false;
