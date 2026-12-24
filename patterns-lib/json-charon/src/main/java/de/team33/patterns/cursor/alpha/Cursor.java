@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
  * This class does not provide a stable interface or implementation.
  * Do not refer from outside this module!
  */
+@SuppressWarnings("ReturnOfInnerClass")
 public class Cursor {
 
     private static final Pattern LINE_BREAK = Pattern.compile("\\r\\n?|\\n");
@@ -51,22 +52,22 @@ public class Cursor {
      * Determines whether <em>this</em> cursor currently provides at least one next character.
      */
     public final boolean hasNext() {
-        return matchBy(1).hasNext();
+        return match().hasNext();
     }
 
     /**
      * Determines whether <em>this</em> cursor currently provides the given <em>token</em>.
      */
     public final boolean hasNext(final char token) {
-        return matchOf(token).hasNext();
+        return match(token).hasNext();
     }
 
     public final Optional<String> peek() {
-        return Optional.ofNullable(matchBy(1).peek());
+        return match().peek();
     }
 
     public final Optional<String> peek(final Pattern pattern) {
-        return Optional.ofNullable(matchOf(pattern).peek());
+        return match(pattern).peek();
     }
 
     /**
@@ -75,7 +76,7 @@ public class Cursor {
      * @return {@code true} if the requested move has been possible and thus has actually been performed.
      */
     public final boolean skip() {
-        return matchBy(1).skip();
+        return match().skip();
     }
 
     /**
@@ -85,7 +86,7 @@ public class Cursor {
      * @return {@code true} if the requested move has been possible and thus has actually been performed.
      */
     public final boolean skipBy(final int delta) {
-        return matchBy(delta).skip();
+        return match(delta).skip();
     }
 
     /**
@@ -97,7 +98,7 @@ public class Cursor {
      * @return {@code true} if the requested move has been possible and thus has actually been performed.
      */
     public final boolean skip(final char token) {
-        return matchOf(token).skip();
+        return match(token).skip();
     }
 
     /**
@@ -109,99 +110,81 @@ public class Cursor {
      * @return {@code true} if the requested move has been possible and thus has actually been performed.
      */
     public final boolean skip(final Pattern pattern) {
-        return matchOf(pattern).skip();
+        return match(pattern).skip();
     }
 
     public final Optional<String> next() {
-        return Optional.ofNullable(matchBy(1).next());
+        return match(1).next();
     }
 
     public final Optional<String> next(final Pattern pattern) {
-        return Optional.ofNullable(matchOf(pattern).next());
+        return match(pattern).next();
     }
 
-    private Match matchBy(final int delta) {
+    public final Match match() {
+        return match(1);
+    }
+
+    @SuppressWarnings("OverloadedMethodsWithSameNumberOfParameters")
+    public final Match match(final int delta) {
         final long newIndex = (long) index + delta;
         if ((0 <= newIndex) && (newIndex <= text.length())) {
-            return matchTo((int) newIndex);
+            return new MyMatch((int) newIndex);
         } else {
-            return mismatch(true);
+            return new MyMatch(true);
         }
     }
 
-    private Match matchOf(final char token) {
+    @SuppressWarnings("OverloadedMethodsWithSameNumberOfParameters")
+    public final Match match(final char token) {
         final boolean hit = index >= text.length();
         if (hit || text.charAt(index) != token) {
-            return mismatch(hit);
+            return new MyMatch(hit);
         } else {
-            return matchTo(index + 1);
+            return new MyMatch(index + 1);
         }
     }
 
-    private Match matchOf(final Pattern pattern) {
+    public final Match match(final Pattern pattern) {
         final Matcher matcher = pattern.matcher(text).region(index, text.length());
         if (matcher.lookingAt()) {
-            return matchTo(matcher.end());
+            return new MyMatch(matcher.end());
         } else {
-            return mismatch(matcher.hitEnd());
+            return new MyMatch(matcher.hitEnd());
         }
     }
 
-    private Match matchTo(final int end) {
-        return new Match(this, end);
-    }
+    private final class MyMatch extends Match {
 
-    private Match mismatch(final boolean hit) {
-        return new Match(this, hit);
-    }
-
-    static final class Match {
-
-        private final Cursor cursor;
-        private final int start;
-        private final int end;
+        @SuppressWarnings("InnerClassFieldHidesOuterClassField")
         private final boolean hitBounds;
 
-        private Match(final Cursor cursor, final int start, final int end, final boolean hitBounds) {
-            this.cursor = cursor;
-            this.start = start;
-            this.end = end;
+        private MyMatch(final int end) {
+            super(index, end);
+            this.hitBounds = false;
+        }
+
+        private MyMatch(final boolean hitBounds) {
+            super(index, ~index);
             this.hitBounds = hitBounds;
         }
 
-        Match(final Cursor cursor, final int end) {
-            this(cursor, cursor.index(), end, false);
+        @Override
+        final String text() {
+            return Cursor.this.text;
         }
 
-        Match(final Cursor cursor, final boolean hitBounds) {
-            this(cursor, cursor.index(), ~cursor.index(), hitBounds);
+        public final boolean hasNext() {
+            Cursor.this.hitBounds = hitBounds;
+            return end() >= 0;
         }
 
-        final boolean hasNext() {
-            cursor.hitBounds = hitBounds;
-            return 0 <= end;
-        }
-
-        final boolean skip() {
+        public final boolean skip() {
             if (hasNext()) {
-                cursor.index = end;
+                index = end();
                 return true;
             }
             return false;
-        }
-
-        @SuppressWarnings("ReturnOfNull")
-        final String peek() {
-            return hasNext() ? subText() : null;
-        }
-
-        @SuppressWarnings("ReturnOfNull")
-        final String next() {
-            return skip() ? subText() : null;
-        }
-
-        private String subText() {
-            return cursor.text.substring(start, end);
         }
     }
 
