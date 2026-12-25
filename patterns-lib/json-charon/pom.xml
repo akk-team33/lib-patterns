@@ -18,11 +18,7 @@
     <dependencies>
         <dependency>
             <groupId>de.team33.patterns</groupId>
-            <artifactId>enums-pan</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>de.team33.patterns</groupId>
-            <artifactId>value-sinope</artifactId>
+            <artifactId>lazy-janus</artifactId>
         </dependency>
         <dependency>
             <groupId>de.team33.patterns</groupId>
@@ -34,7 +30,11 @@
         </dependency>
         <dependency>
             <groupId>de.team33.patterns</groupId>
-            <artifactId>lazy-janus</artifactId>
+            <artifactId>value-sinope</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>de.team33.patterns</groupId>
+            <artifactId>enums-pan</artifactId>
         </dependency>
 
         <!-- testing ... -->
