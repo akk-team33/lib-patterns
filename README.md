@@ -87,10 +87,10 @@ Java 17 or later
 
 ### next
 
+* ☐ Pinned module json-charon to 2.13.1 (still featured)
 
 ### further
 
-* ☐ Pinned module json-charon to 2.14.0-SNAPSHOT (still featured)
 * ☐ Separate package ...cursor.iris from module json-charon
 * ☐ Module arbitrary-mimas:
   * ☐ Removed deprecated items
@@ -106,6 +106,8 @@ Java 17 or later
 ## Change Log
 
 ### 2.14.0-SNAPSHOT
+
+### 2.13.1
 
 * Pinned module streamable-galatea to 2.13.0 (still featured)
 * Pinned module collection-mneme to 2.13.0 (still featured)
