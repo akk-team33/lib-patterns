@@ -22,10 +22,9 @@ public class Supply implements Generator {
     }
 
     public final List<String> anyStringList(final int size) {
-        return stream(Generator::anyString)
-                .distinct()
-                .limit(size)
-                .collect(Collectors.toList());
+        return Stream.generate(this::anyString)
+                     .limit(size)
+                     .collect(Collectors.toList());
     }
 
     public final Set<String> anyStringSet(final int size) {
