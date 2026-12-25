@@ -1,6 +1,6 @@
 package de.team33.patterns.json.charon;
 
-import de.team33.patterns.cursor.alpha.Cursor;
+import de.team33.patterns.cursor.iris.Cursor;
 import de.team33.patterns.enums.pan.Values;
 
 import java.util.Optional;
@@ -73,7 +73,7 @@ final class StringLiteral {
 
         private String render() {
             builder.append('"');
-            while (cursor.next().isReal()) {
+            while (cursor.next().fits()) {
                 builder.append(next());
             }
             return builder.append('"')

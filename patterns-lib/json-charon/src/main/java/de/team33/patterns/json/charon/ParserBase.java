@@ -1,6 +1,6 @@
 package de.team33.patterns.json.charon;
 
-import de.team33.patterns.cursor.alpha.Cursor;
+import de.team33.patterns.cursor.iris.Cursor;
 
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -20,11 +20,11 @@ class ParserBase {
     }
 
     final boolean hasNext() {
-        return cursor.next().isReal();
+        return cursor.next().fits();
     }
 
     final boolean hasNext(final char token) {
-        return cursor.next(token).isReal();
+        return cursor.next(token).fits();
     }
 
     final char peek() throws ParseException {

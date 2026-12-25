@@ -1,6 +1,6 @@
 package de.team33.patterns.json.charon;
 
-import de.team33.patterns.cursor.alpha.Cursor;
+import de.team33.patterns.cursor.iris.Cursor;
 import de.team33.patterns.json.charon.testing.Supply;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;

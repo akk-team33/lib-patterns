@@ -94,6 +94,7 @@ Java 17 or later
 ### further
 
 * ☐ Pinned module json-charon to 2.14.0-SNAPSHOT (still featured)
+* ☐ Separate package ...cursor.iris from module json-charon
 * ☐ Module arbitrary-mimas:
   * ☐ Removed deprecated items
 * ☐ Module streamable-galatea:
@@ -109,7 +110,7 @@ Java 17 or later
 ### 2.14.0-SNAPSHOT
 
 * Module json-charon:
-  * Introduced a Cursor (internal)
+  * Introduced a Cursor (package ...cursor.iris)
   * Added support for UTF16 character sequences ("\uXXXX")
   * Improved reporting of invalid states.
   * Fixed several flaws and bugs
