@@ -19,7 +19,6 @@ Java 17 or later
   * collection-mneme (Team33 Collection Library - Edition "mneme")
   * json-charon (Team33 JSON Library - Edition "charon")
   * records-triton (Team33 Records Library - Edition "triton")
-  * streamable-galatea (Team33 Streamable Library - Edition "galatea")
 
 ### Drafts - not deployed, not featured
 
@@ -57,6 +56,7 @@ Java 17 or later
   * records-metis (Team33 Records Library - Edition "metis") - 2.10.2
   * reflect-luna (Team33 Reflection Library - Edition "luna") - 2.7.2
   * reflect-pandora (Team33 Reflection Library - Edition "pandora") - 2.7.2
+  * streamable-galatea (Team33 Streamable Library - Edition "galatea") - 2.13.0
   * typing-proteus (Team33 Typing Library - Edition "proteus") - 2.11.0
   * value-sinope (Team33 Value Library - Edition "sinope") - 2.9.0
 
@@ -87,7 +87,6 @@ Java 17 or later
 
 ### next
 
-* ☐ Pinned module streamable-galatea to 2.13.0 (still featured)
 * ☐ Pinned module collection-mneme to 2.13.0 (still featured)
 * ☐ Pinned module records-triton to 2.13.0 (still featured)
 
@@ -109,6 +108,7 @@ Java 17 or later
 
 ### 2.14.0-SNAPSHOT
 
+* Pinned module streamable-galatea to 2.13.0 (still featured)
 * Module json-charon:
   * Introduced a Cursor (package ...cursor.iris)
   * Added support for UTF16 character sequences ("\uXXXX")

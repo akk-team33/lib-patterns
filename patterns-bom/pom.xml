@@ -36,11 +36,6 @@
                 <artifactId>records-triton</artifactId>
                 <version>${project.version}</version>
             </dependency>
-            <dependency>
-                <groupId>de.team33.patterns</groupId>
-                <artifactId>streamable-galatea</artifactId>
-                <version>${project.version}</version>
-            </dependency>
 
             <!-- newly deprecated -->
 
@@ -164,6 +159,11 @@
                 <groupId>de.team33.patterns</groupId>
                 <artifactId>reflect-pandora</artifactId>
                 <version>2.7.2</version>
+            </dependency>
+            <dependency>
+                <groupId>de.team33.patterns</groupId>
+                <artifactId>streamable-galatea</artifactId>
+                <version>2.13.0</version>
             </dependency>
             <dependency>
                 <groupId>de.team33.patterns</groupId>
