@@ -17,7 +17,6 @@ Java 17 or later
 * patterns-bom (Team33 Patterns Library BOM)
 * patterns-lib (Team33 Patterns Library)
   * json-charon (Team33 JSON Library - Edition "charon")
-  * records-triton (Team33 Records Library - Edition "triton")
 
 ### Drafts - not deployed, not featured
 
@@ -54,6 +53,7 @@ Java 17 or later
   * predicates-aletheia (Team33 Predicates Library - Edition "aletheia") - 2.11.0
   * proving-kerberos (Team33 Proving Library - Edition "kerberos") - 2.7.0
   * records-metis (Team33 Records Library - Edition "metis") - 2.10.2
+  * records-triton (Team33 Records Library - Edition "triton") - 2.13.0
   * reflect-luna (Team33 Reflection Library - Edition "luna") - 2.7.2
   * reflect-pandora (Team33 Reflection Library - Edition "pandora") - 2.7.2
   * streamable-galatea (Team33 Streamable Library - Edition "galatea") - 2.13.0
@@ -87,7 +87,6 @@ Java 17 or later
 
 ### next
 
-* ☐ Pinned module records-triton to 2.13.0 (still featured)
 
 ### further
 
@@ -100,6 +99,7 @@ Java 17 or later
 * ☐ Module collection-mneme:
   * ☐ Removed deprecated items
 * ☐ Module records-triton:
+  * ☐ Removed deprecated items
   * ☐ Support for 'listable' types
   * ☐ Support for 'mappable' types
 
@@ -109,6 +109,7 @@ Java 17 or later
 
 * Pinned module streamable-galatea to 2.13.0 (still featured)
 * Pinned module collection-mneme to 2.13.0 (still featured)
+* Pinned module records-triton to 2.13.0 (still featured)
 * Module json-charon:
   * Introduced a Cursor (package ...cursor.iris)
   * Added support for UTF16 character sequences ("\uXXXX")
