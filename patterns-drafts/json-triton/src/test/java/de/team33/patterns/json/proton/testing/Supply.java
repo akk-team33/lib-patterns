@@ -2,4 +2,11 @@ package de.team33.patterns.json.proton.testing;
 
 import de.team33.patterns.arbitrary.mimas.Generator;
 
-public class Supply extends Generator.Basic {}
+import java.math.BigDecimal;
+
+public class Supply extends Generator.Basic {
+
+    public final BigDecimal anyBigDecimal() {
+        return new BigDecimal(Double.toString(anyDouble()));
+    }
+}

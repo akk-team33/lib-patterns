@@ -10,7 +10,8 @@ import java.util.stream.Stream;
 
 enum Mapping {
 
-    BOOLEAN(Boolable.support());
+    BOOLEAN(Boolable.support()),
+    NUMBER(Numerable.support());
 
     @SuppressWarnings("rawtypes")
     private static final Map<Type, Function> CACHE = new ConcurrentHashMap<>();

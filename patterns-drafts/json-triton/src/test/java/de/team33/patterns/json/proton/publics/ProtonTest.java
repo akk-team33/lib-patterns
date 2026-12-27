@@ -2,11 +2,13 @@ package de.team33.patterns.json.proton.publics;
 
 import de.team33.patterns.json.charon.Json;
 import de.team33.patterns.json.proton.Proton;
+import de.team33.patterns.json.proton.testing.Supply;
 import de.team33.patterns.typing.proteus.Type;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -15,10 +17,33 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ProtonTest {
 
+    private static final Supply SUPPLY = new Supply();
+
     static Stream<ToJsonCase<?>> toJsonCases() {
         return Stream.of(new ToJsonCase<>(boolean.class, true, Json.value(true)),
                          new ToJsonCase<>(Boolean.class, false, Json.value(false)),
-                         new ToJsonCase<>(int.class, 1, Json.value(BigDecimal.valueOf(1))));
+                         numberToJsonCase(byte.class, SUPPLY.anyByte()),
+                         numberToJsonCase(Byte.class, SUPPLY.anyByte()),
+                         numberToJsonCase(short.class, SUPPLY.anyShort()),
+                         numberToJsonCase(Short.class, SUPPLY.anyShort()),
+                         numberToJsonCase(int.class, SUPPLY.anyInt()),
+                         numberToJsonCase(Integer.class, SUPPLY.anyInt()),
+                         numberToJsonCase(long.class, SUPPLY.anyLong()),
+                         numberToJsonCase(Long.class, SUPPLY.anyLong()),
+                         numberToJsonCase(float.class, SUPPLY.anyFloat()),
+                         numberToJsonCase(Float.class, SUPPLY.anyFloat()),
+                         numberToJsonCase(double.class, SUPPLY.anyDouble()),
+                         numberToJsonCase(Double.class, SUPPLY.anyDouble()),
+                         numberToJsonCase(BigInteger.class, SUPPLY.anyBigInteger()),
+                         numberToJsonCase(BigDecimal.class, SUPPLY.anyBigDecimal()));
+    }
+
+    private static <T> ToJsonCase<T> nullToJsonCase(final Class<T> type) {
+        return new ToJsonCase<>(type, null, Json.NULL);
+    }
+
+    private static <T> ToJsonCase<T> numberToJsonCase(final Class<T> type, final T value) {
+        return new ToJsonCase<>(type, value, Json.value(new BigDecimal(value.toString())));
     }
 
     static Stream<ToJsonCase<?>> toJsonByClassCases() {
