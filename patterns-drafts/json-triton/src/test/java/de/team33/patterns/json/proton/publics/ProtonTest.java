@@ -8,9 +8,12 @@ import de.team33.patterns.typing.proteus.Type;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -81,6 +84,14 @@ class ProtonTest {
         return encodeCases().filter(encodeCase -> Objects.nonNull(encodeCase.tClass));
     }
 
+    static Stream<DecodeCase<?>> decodeCases() {
+        return encodeCases().map(DecodeCase::new);
+    }
+
+    static Stream<DecodeCase<?>> decodeByClassCases() {
+        return encodeByClassCases().map(DecodeCase::new);
+    }
+
     @ParameterizedTest
     @MethodSource("encodeByClassCases")
     final <T> void encode_byClass(final EncodeCase<T> given) {
@@ -91,6 +102,48 @@ class ProtonTest {
     @MethodSource("encodeCases")
     final <T> void encode_byType(final EncodeCase<T> given) {
         assertEquals(given.expected, Proton.encode(given.type, given.origin));
+    }
+
+    @ParameterizedTest
+    @MethodSource("decodeCases")
+    final <T> void decode_byClass(final DecodeCase<T> given) {
+        final T result = Proton.decode(given.tClass, given.origin);
+        if (given.tClass.isArray()) {
+            assertEquals(asList(given.expected), asList(result));
+        } else {
+            assertEquals(given.expected, result);
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("decodeCases")
+    final <T> void decode_byType(final DecodeCase<T> given) {
+        final T result = Proton.decode(given.type, given.origin);
+        if (given.type.core().isArray()) {
+            assertEquals(asList(given.expected), asList(result));
+        } else {
+            assertEquals(given.expected, result);
+        }
+    }
+
+    private List<Object> asList(final Object array) {
+        final List<Object> result = new ArrayList<>(Array.getLength(array));
+        for (int i = 0; i < Array.getLength(array); ++i) {
+            result.add(Array.get(array, i));
+        }
+        return result;
+    }
+
+    record DecodeCase<T>(Type<T> type, Class<T> tClass, Json.Value origin, T expected) {
+
+        DecodeCase(final EncodeCase<T> ec) {
+            this(ec.type, ec.tClass, ec.expected, ec.origin);
+        }
+
+        @Override
+        public String toString() {
+            return Arrays.asList(type, origin, expected).toString();
+        }
     }
 
     record EncodeCase<T>(Type<T> type, Class<T> tClass, T origin, Json.Value expected) {

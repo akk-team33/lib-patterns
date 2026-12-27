@@ -15,7 +15,9 @@ enum Mapping {
     ARRAY(Arrays.support());
 
     @SuppressWarnings("rawtypes")
-    private static final Map<Type, Function> CACHE = new ConcurrentHashMap<>();
+    private static final Map<Type, Function> ENCODERS = new ConcurrentHashMap<>();
+    @SuppressWarnings("rawtypes")
+    private static final Map<Type, Function> DECODERS = new ConcurrentHashMap<>();
 
     private final Support support;
 
@@ -25,25 +27,50 @@ enum Mapping {
 
     @SuppressWarnings("unchecked")
     static <T> Function<T, Json.Value> encoder(final Type<T> type) {
-        return CACHE.computeIfAbsent(type, Mapping::newJsonMapper);
+        return ENCODERS.computeIfAbsent(type, Mapping::newEncoder);
     }
 
-    private static <T> Function<T, Json.Value> newJsonMapper(final Type<T> type) {
+    @SuppressWarnings("unchecked")
+    static <T> Function<Json.Value, T> decoder(final Type<T> type) {
+        return DECODERS.computeIfAbsent(type, Mapping::newDecoder);
+    }
+
+    private static <T> Function<T, Json.Value> newEncoder(final Type<T> type) {
         return Stream.of(values())
                      .filter(value -> value.support.supports(type))
                      .findFirst()
                      .map(value -> value.support.encoder(type))
-                     .map(Mapping::nullable)
-                     .orElseGet(() -> unsupported(type));
+                     .map(Mapping::nullEncodable)
+                     .orElseGet(() -> noEncoder(type));
     }
 
-    private static <T> Function<T, Json.Value> nullable(final Function<? super T, ? extends Json.Value> mapper) {
+    private static <T> Function<Json.Value, T> newDecoder(final Type<T> type) {
+        return Stream.of(values())
+                     .filter(value -> value.support.supports(type))
+                     .findFirst()
+                     .map(value -> value.support.decoder(type))
+                     .map(Mapping::nullDecodable)
+                     .orElseGet(() -> noDecoder(type));
+    }
+
+    private static <T> Function<T, Json.Value> nullEncodable(final Function<? super T, ? extends Json.Value> mapper) {
         return t -> (t == null) ? Json.NULL : mapper.apply(t);
     }
 
-    private static <T> Function<T, Json.Value> unsupported(final Type<T> type) {
+    @SuppressWarnings("ReturnOfNull")
+    private static <T> Function<Json.Value, T> nullDecodable(final Function<? super Json.Value, ? extends T> mapper) {
+        return value -> value.isNull() ? null : mapper.apply(value);
+    }
+
+    private static <T> Function<T, Json.Value> noEncoder(final Type<T> type) {
         return t -> {
             throw new IllegalArgumentException("Cannot map " + type + " to Json");
+        };
+    }
+
+    private static <T> Function<Json.Value, T> noDecoder(final Type<T> type) {
+        return t -> {
+            throw new IllegalArgumentException("Cannot map Json to " + type);
         };
     }
 
@@ -52,5 +79,7 @@ enum Mapping {
         boolean supports(Type<?> type);
 
         <T> Function<T, Json.Value> encoder(Type<T> type);
+
+        <T> Function<Json.Value, T> decoder(Type<T> type);
     }
 }

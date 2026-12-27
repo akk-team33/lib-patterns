@@ -10,15 +10,16 @@ import java.util.stream.Stream;
 
 enum Numerable {
 
-    BYTE(Byte.class, BigDecimal::valueOf),
-    SHORT(Short.class, BigDecimal::valueOf),
-    INTEGER(Integer.class, BigDecimal::valueOf),
-    LONG(Long.class, BigDecimal::valueOf),
-    FLOAT(Float.class, flt -> new BigDecimal(flt.toString())),
-    DOUBLE(Double.class, dbl -> new BigDecimal(dbl.toString())),
-    BIG_INTEGER(BigInteger.class, BigDecimal::new),
-    BIG_DECIMAL(BigDecimal.class, Function.identity());
+    BYTE(Byte.class, BigDecimal::valueOf, BigDecimal::byteValueExact),
+    SHORT(Short.class, BigDecimal::valueOf, BigDecimal::shortValueExact),
+    INTEGER(Integer.class, BigDecimal::valueOf, BigDecimal::intValueExact),
+    LONG(Long.class, BigDecimal::valueOf, BigDecimal::longValueExact),
+    FLOAT(Float.class, flt -> new BigDecimal(flt.toString()), BigDecimal::floatValue),
+    DOUBLE(Double.class, dbl -> new BigDecimal(dbl.toString()), BigDecimal::doubleValue),
+    BIG_INTEGER(BigInteger.class, BigDecimal::new, BigDecimal::toBigIntegerExact),
+    BIG_DECIMAL(BigDecimal.class, Function.identity(), Function.identity());
 
+    @SuppressWarnings("AnonymousInnerClassWithTooManyMethods")
     private static final Mapping.Support SUPPORT = new Mapping.Support() {
 
         @Override
@@ -34,15 +35,27 @@ enum Numerable {
                            .map(Numerable::<T>encoder)
                            .orElseThrow();
         }
+
+        @Override
+        public <T> Function<Json.Value, T> decoder(final Type<T> type) {
+            return stream().filter(numerable -> type.boxed().core().equals(numerable.type))
+                           .findFirst()
+                           .map(Numerable::<T>decoder)
+                           .orElseThrow();
+        }
     };
 
     private final Class<?> type;
-    private final Function<Object, BigDecimal> toBigDecimal;
+    private final Function<Object, BigDecimal> encoder;
+    private final Function<? super BigDecimal, ?> decoder;
 
     @SuppressWarnings("unchecked")
-    <T> Numerable(final Class<T> type, final Function<T, BigDecimal> toBigDecimal) {
+    <T> Numerable(final Class<T> type,
+                  final Function<T, BigDecimal> encoder,
+                  final Function<? super BigDecimal, T> decoder) {
         this.type = type;
-        this.toBigDecimal = (Function<Object, BigDecimal>) toBigDecimal;
+        this.encoder = (Function<Object, BigDecimal>) encoder;
+        this.decoder = decoder;
     }
 
     private static Stream<Numerable> stream() {
@@ -54,6 +67,11 @@ enum Numerable {
     }
 
     private <T> Function<T, Json.Value> encoder() {
-        return t -> Json.value(toBigDecimal.apply(t));
+        return t -> Json.value(encoder.apply(t));
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> Function<Json.Value, T> decoder() {
+        return value -> (T) decoder.apply(value.asBigDecimal());
     }
 }
