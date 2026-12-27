@@ -32,7 +32,12 @@ enum Mapping {
                      .filter(value -> value.support.supports(type))
                      .findFirst()
                      .map(value -> value.support.toJsonMapper(type))
+                     .map(Mapping::nullable)
                      .orElseGet(() -> unsupported(type));
+    }
+
+    private static <T> Function<T, Json.Value> nullable(final Function<? super T, ? extends Json.Value> mapper) {
+        return t -> (t == null) ? Json.NULL : mapper.apply(t);
     }
 
     private static <T> Function<T, Json.Value> unsupported(final Type<T> type) {

@@ -9,7 +9,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.util.List;
+import java.util.Arrays;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -22,20 +22,29 @@ class ProtonTest {
     static Stream<ToJsonCase<?>> toJsonCases() {
         return Stream.of(new ToJsonCase<>(boolean.class, true, Json.value(true)),
                          new ToJsonCase<>(Boolean.class, false, Json.value(false)),
+                         nullToJsonCase(Boolean.class),
                          numberToJsonCase(byte.class, SUPPLY.anyByte()),
                          numberToJsonCase(Byte.class, SUPPLY.anyByte()),
+                         nullToJsonCase(Byte.class),
                          numberToJsonCase(short.class, SUPPLY.anyShort()),
                          numberToJsonCase(Short.class, SUPPLY.anyShort()),
+                         nullToJsonCase(Short.class),
                          numberToJsonCase(int.class, SUPPLY.anyInt()),
                          numberToJsonCase(Integer.class, SUPPLY.anyInt()),
+                         nullToJsonCase(Integer.class),
                          numberToJsonCase(long.class, SUPPLY.anyLong()),
                          numberToJsonCase(Long.class, SUPPLY.anyLong()),
+                         nullToJsonCase(Long.class),
                          numberToJsonCase(float.class, SUPPLY.anyFloat()),
                          numberToJsonCase(Float.class, SUPPLY.anyFloat()),
+                         nullToJsonCase(Float.class),
                          numberToJsonCase(double.class, SUPPLY.anyDouble()),
                          numberToJsonCase(Double.class, SUPPLY.anyDouble()),
+                         nullToJsonCase(Double.class),
                          numberToJsonCase(BigInteger.class, SUPPLY.anyBigInteger()),
-                         numberToJsonCase(BigDecimal.class, SUPPLY.anyBigDecimal()));
+                         nullToJsonCase(BigInteger.class),
+                         numberToJsonCase(BigDecimal.class, SUPPLY.anyBigDecimal()),
+                         nullToJsonCase(BigDecimal.class));
     }
 
     private static <T> ToJsonCase<T> nullToJsonCase(final Class<T> type) {
@@ -74,7 +83,7 @@ class ProtonTest {
 
         @Override
         public String toString() {
-            return List.of(type, origin, expected).toString();
+            return Arrays.asList(type, origin, expected).toString();
         }
     }
 }
