@@ -28,15 +28,17 @@ enum Numerable {
         }
 
         @Override
-        public <T> Function<T, Json.Value> toJsonMapper(final Type<T> type) {
+        public <T> Function<T, Json.Value> encoder(final Type<T> type) {
             return stream().filter(numerable -> type.boxed().core().equals(numerable.type))
                            .findFirst()
-                           .map(Numerable::<T>toJsonMapper)
+                           .map(Numerable::<T>encoder)
                            .orElseThrow();
         }
     };
+
     private final Class<?> type;
     private final Function<Object, BigDecimal> toBigDecimal;
+
     @SuppressWarnings("unchecked")
     <T> Numerable(final Class<T> type, final Function<T, BigDecimal> toBigDecimal) {
         this.type = type;
@@ -51,7 +53,7 @@ enum Numerable {
         return SUPPORT;
     }
 
-    private <T> Function<T, Json.Value> toJsonMapper() {
+    private <T> Function<T, Json.Value> encoder() {
         return t -> Json.value(toBigDecimal.apply(t));
     }
 }

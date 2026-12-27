@@ -21,7 +21,7 @@ final class Boolable {
             }
 
             @Override
-            public <T> Function<T, Json.Value> toJsonMapper(final Type<T> type) {
+            public <T> Function<T, Json.Value> encoder(final Type<T> type) {
                 return t -> Json.value((Boolean) t);
             }
         };

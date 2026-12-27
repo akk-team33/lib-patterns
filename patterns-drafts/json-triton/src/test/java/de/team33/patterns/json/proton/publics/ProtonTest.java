@@ -1,5 +1,6 @@
 package de.team33.patterns.json.proton.publics;
 
+import de.team33.patterns.arbitrary.mimas.Generator;
 import de.team33.patterns.json.charon.Json;
 import de.team33.patterns.json.proton.Proton;
 import de.team33.patterns.json.proton.testing.Supply;
@@ -11,6 +12,7 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,65 +21,85 @@ class ProtonTest {
 
     private static final Supply SUPPLY = new Supply();
 
-    static Stream<ToJsonCase<?>> toJsonCases() {
-        return Stream.of(new ToJsonCase<>(boolean.class, true, Json.value(true)),
-                         new ToJsonCase<>(Boolean.class, false, Json.value(false)),
-                         nullToJsonCase(Boolean.class),
-                         numberToJsonCase(byte.class, SUPPLY.anyByte()),
-                         numberToJsonCase(Byte.class, SUPPLY.anyByte()),
-                         nullToJsonCase(Byte.class),
-                         numberToJsonCase(short.class, SUPPLY.anyShort()),
-                         numberToJsonCase(Short.class, SUPPLY.anyShort()),
-                         nullToJsonCase(Short.class),
-                         numberToJsonCase(int.class, SUPPLY.anyInt()),
-                         numberToJsonCase(Integer.class, SUPPLY.anyInt()),
-                         nullToJsonCase(Integer.class),
-                         numberToJsonCase(long.class, SUPPLY.anyLong()),
-                         numberToJsonCase(Long.class, SUPPLY.anyLong()),
-                         nullToJsonCase(Long.class),
-                         numberToJsonCase(float.class, SUPPLY.anyFloat()),
-                         numberToJsonCase(Float.class, SUPPLY.anyFloat()),
-                         nullToJsonCase(Float.class),
-                         numberToJsonCase(double.class, SUPPLY.anyDouble()),
-                         numberToJsonCase(Double.class, SUPPLY.anyDouble()),
-                         nullToJsonCase(Double.class),
-                         numberToJsonCase(BigInteger.class, SUPPLY.anyBigInteger()),
-                         nullToJsonCase(BigInteger.class),
-                         numberToJsonCase(BigDecimal.class, SUPPLY.anyBigDecimal()),
-                         nullToJsonCase(BigDecimal.class));
+    static Stream<EncodeCase<?>> encodeCases() {
+        final int[] ints = {SUPPLY.anyInt(), SUPPLY.anyInt(), SUPPLY.anyInt(), SUPPLY.anyInt()};
+        final BigInteger[] bigIntegers = SUPPLY.stream(Generator::anyBigInteger).limit(8).toArray(BigInteger[]::new);
+        return Stream.of(new EncodeCase<>(boolean.class, true, Json.value(true)),
+                         new EncodeCase<>(Boolean.class, false, Json.value(false)),
+                         nullEncodeCase(boolean.class),
+                         nullEncodeCase(Boolean.class),
+                         numberEncodeCase(byte.class, SUPPLY.anyByte()),
+                         numberEncodeCase(Byte.class, SUPPLY.anyByte()),
+                         nullEncodeCase(Byte.class),
+                         numberEncodeCase(short.class, SUPPLY.anyShort()),
+                         numberEncodeCase(Short.class, SUPPLY.anyShort()),
+                         nullEncodeCase(Short.class),
+                         numberEncodeCase(int.class, SUPPLY.anyInt()),
+                         numberEncodeCase(Integer.class, SUPPLY.anyInt()),
+                         nullEncodeCase(Integer.class),
+                         numberEncodeCase(long.class, SUPPLY.anyLong()),
+                         numberEncodeCase(Long.class, SUPPLY.anyLong()),
+                         nullEncodeCase(Long.class),
+                         numberEncodeCase(float.class, SUPPLY.anyFloat()),
+                         numberEncodeCase(Float.class, SUPPLY.anyFloat()),
+                         nullEncodeCase(Float.class),
+                         numberEncodeCase(double.class, SUPPLY.anyDouble()),
+                         numberEncodeCase(Double.class, SUPPLY.anyDouble()),
+                         nullEncodeCase(Double.class),
+                         numberEncodeCase(BigInteger.class, SUPPLY.anyBigInteger()),
+                         nullEncodeCase(BigInteger.class),
+                         numberEncodeCase(BigDecimal.class, SUPPLY.anyBigDecimal()),
+                         nullEncodeCase(BigDecimal.class),
+                         new EncodeCase<>(int[].class, ints, encode(ints)),
+                         new EncodeCase<>(BigInteger[].class, bigIntegers, encode(bigIntegers)));
     }
 
-    private static <T> ToJsonCase<T> nullToJsonCase(final Class<T> type) {
-        return new ToJsonCase<>(type, null, Json.NULL);
+    private static Json.Value encode(final BigInteger[] bigArray) {
+        return Stream.of(bigArray)
+                     .map(BigDecimal::new)
+                     .map(Json::value)
+                     .collect(Json.arrayCollector());
     }
 
-    private static <T> ToJsonCase<T> numberToJsonCase(final Class<T> type, final T value) {
-        return new ToJsonCase<>(type, value, Json.value(new BigDecimal(value.toString())));
+    private static Json.Value encode(final int[] intArray) {
+        return IntStream.of(intArray)
+                        .mapToObj(BigDecimal::valueOf)
+                        .map(Json::value)
+                        .collect(Json.arrayCollector());
     }
 
-    static Stream<ToJsonCase<?>> toJsonByClassCases() {
-        return toJsonCases().filter(toJsonCase -> Objects.nonNull(toJsonCase.tClass));
+    private static <T> EncodeCase<T> nullEncodeCase(final Class<T> type) {
+        return new EncodeCase<>(type, null, Json.NULL);
+    }
+
+    @SuppressWarnings("BoundedWildcard")
+    private static <T> EncodeCase<T> numberEncodeCase(final Class<T> type, final T value) {
+        return new EncodeCase<>(type, value, Json.value(new BigDecimal(value.toString())));
+    }
+
+    static Stream<EncodeCase<?>> encodeByClassCases() {
+        return encodeCases().filter(encodeCase -> Objects.nonNull(encodeCase.tClass));
     }
 
     @ParameterizedTest
-    @MethodSource("toJsonByClassCases")
-    final <T> void toJson_byClass(final ToJsonCase<T> given) {
-        assertEquals(given.expected, Proton.toJson(given.tClass, given.origin));
+    @MethodSource("encodeByClassCases")
+    final <T> void encode_byClass(final EncodeCase<T> given) {
+        assertEquals(given.expected, Proton.encode(given.tClass, given.origin));
     }
 
     @ParameterizedTest
-    @MethodSource("toJsonCases")
-    final <T> void toJson_byType(final ToJsonCase<T> given) {
-        assertEquals(given.expected, Proton.toJson(given.type, given.origin));
+    @MethodSource("encodeCases")
+    final <T> void encode_byType(final EncodeCase<T> given) {
+        assertEquals(given.expected, Proton.encode(given.type, given.origin));
     }
 
-    record ToJsonCase<T>(Type<T> type, Class<T> tClass, T origin, Json.Value expected) {
+    record EncodeCase<T>(Type<T> type, Class<T> tClass, T origin, Json.Value expected) {
 
-        ToJsonCase(final Class<T> tClass, final T origin, final Json.Value expected) {
+        EncodeCase(final Class<T> tClass, final T origin, final Json.Value expected) {
             this(Type.of(tClass), tClass, origin, expected);
         }
 
-        ToJsonCase(final Type<T> type, final T origin, final Json.Value expected) {
+        EncodeCase(final Type<T> type, final T origin, final Json.Value expected) {
             this(type, null, origin, expected);
         }
 

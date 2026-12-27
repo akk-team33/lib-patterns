@@ -11,7 +11,8 @@ import java.util.stream.Stream;
 enum Mapping {
 
     BOOLEAN(Boolable.support()),
-    NUMBER(Numerable.support());
+    NUMBER(Numerable.support()),
+    ARRAY(Arrays.support());
 
     @SuppressWarnings("rawtypes")
     private static final Map<Type, Function> CACHE = new ConcurrentHashMap<>();
@@ -23,7 +24,7 @@ enum Mapping {
     }
 
     @SuppressWarnings("unchecked")
-    static <T> Function<T, Json.Value> toJson(final Type<T> type) {
+    static <T> Function<T, Json.Value> encoder(final Type<T> type) {
         return CACHE.computeIfAbsent(type, Mapping::newJsonMapper);
     }
 
@@ -31,7 +32,7 @@ enum Mapping {
         return Stream.of(values())
                      .filter(value -> value.support.supports(type))
                      .findFirst()
-                     .map(value -> value.support.toJsonMapper(type))
+                     .map(value -> value.support.encoder(type))
                      .map(Mapping::nullable)
                      .orElseGet(() -> unsupported(type));
     }
@@ -50,6 +51,6 @@ enum Mapping {
 
         boolean supports(Type<?> type);
 
-        <T> Function<T, Json.Value> toJsonMapper(Type<T> type);
+        <T> Function<T, Json.Value> encoder(Type<T> type);
     }
 }
