@@ -20,17 +20,17 @@ enum Numerable {
     BIG_DECIMAL(BigDecimal.class, Function.identity(), Function.identity());
 
     @SuppressWarnings("AnonymousInnerClassWithTooManyMethods")
-    private static final Mapping.Support SUPPORT = new Mapping.Support() {
+    static final Mapping.Support SUPPORT = new Mapping.Support() {
 
         @Override
         public boolean supports(final Type<?> type) {
             return stream().map(numerable -> numerable.type)
-                           .anyMatch(c -> type.boxed().core().equals(c));
+                           .anyMatch(c -> type.core().equals(c));
         }
 
         @Override
         public <T> Function<T, Json.Value> encoder(final Type<T> type) {
-            return stream().filter(numerable -> type.boxed().core().equals(numerable.type))
+            return stream().filter(numerable -> type.core().equals(numerable.type))
                            .findFirst()
                            .map(Numerable::<T>encoder)
                            .orElseThrow();
@@ -60,10 +60,6 @@ enum Numerable {
 
     private static Stream<Numerable> stream() {
         return Stream.of(values());
-    }
-
-    static Mapping.Support support() {
-        return SUPPORT;
     }
 
     private <T> Function<T, Json.Value> encoder() {

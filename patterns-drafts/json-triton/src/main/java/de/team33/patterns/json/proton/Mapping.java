@@ -10,9 +10,9 @@ import java.util.stream.Stream;
 
 enum Mapping {
 
-    BOOLEAN(Boolable.support()),
-    NUMBER(Numerable.support()),
-    ARRAY(Arrays.support());
+    BOOLEAN(Boolable.SUPPORT),
+    NUMBER(Numerable.SUPPORT),
+    ARRAY(Arrays.SUPPORT);
 
     @SuppressWarnings("rawtypes")
     private static final Map<Type, Function> ENCODERS = new ConcurrentHashMap<>();
@@ -22,7 +22,7 @@ enum Mapping {
     private final Support support;
 
     Mapping(final Support support) {
-        this.support = support;
+        this.support = new Supplement(support);
     }
 
     @SuppressWarnings("unchecked")
@@ -40,7 +40,6 @@ enum Mapping {
                      .filter(value -> value.support.supports(type))
                      .findFirst()
                      .map(value -> value.support.encoder(type))
-                     .map(Mapping::nullEncodable)
                      .orElseGet(() -> noEncoder(type));
     }
 
@@ -49,17 +48,7 @@ enum Mapping {
                      .filter(value -> value.support.supports(type))
                      .findFirst()
                      .map(value -> value.support.decoder(type))
-                     .map(Mapping::nullDecodable)
                      .orElseGet(() -> noDecoder(type));
-    }
-
-    private static <T> Function<T, Json.Value> nullEncodable(final Function<? super T, ? extends Json.Value> mapper) {
-        return t -> (t == null) ? Json.NULL : mapper.apply(t);
-    }
-
-    @SuppressWarnings("ReturnOfNull")
-    private static <T> Function<Json.Value, T> nullDecodable(final Function<? super Json.Value, ? extends T> mapper) {
-        return value -> value.isNull() ? null : mapper.apply(value);
     }
 
     private static <T> Function<T, Json.Value> noEncoder(final Type<T> type) {
@@ -81,5 +70,47 @@ enum Mapping {
         <T> Function<T, Json.Value> encoder(Type<T> type);
 
         <T> Function<Json.Value, T> decoder(Type<T> type);
+    }
+
+    @SuppressWarnings("BoundedWildcard")
+    private record Supplement(Support core) implements Support {
+
+        private static <T> Function<T, Json.Value> respectNull(final Function<T, Json.Value> encoder) {
+            return t -> (null == t) ? Json.NULL : encoder.apply(t);
+        }
+
+        @SuppressWarnings("ReturnOfNull")
+        private static <T> Function<Json.Value, T> acceptNull(final Function<Json.Value, T> decoder) {
+            return value -> value.isNull() ? null : decoder.apply(value);
+        }
+
+        private static <T> T refuseNull(final Type<T> type) {
+            throw new IllegalArgumentException("Cannot map Json.NULL to " + type);
+        }
+
+        private static <T> Function<Json.Value, T> rejectNull(final Type<T> type,
+                                                              final Function<Json.Value, T> decoder) {
+            return value -> value.isNull() ? refuseNull(type) : decoder.apply(value);
+        }
+
+        private static <T> Function<Json.Value, T> confineNull(final Type<T> type,
+                                                               final Function<Json.Value, T> decoder) {
+            return type.core().isPrimitive() ? rejectNull(type, decoder) : acceptNull(decoder);
+        }
+
+        @Override
+        public boolean supports(final Type<?> type) {
+            return core.supports(type.boxed());
+        }
+
+        @Override
+        public <T> Function<T, Json.Value> encoder(final Type<T> type) {
+            return respectNull(core.encoder(type.boxed()));
+        }
+
+        @Override
+        public <T> Function<Json.Value, T> decoder(final Type<T> type) {
+            return confineNull(type, core.decoder(type.boxed()));
+        }
     }
 }

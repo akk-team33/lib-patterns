@@ -29,7 +29,6 @@ class ProtonTest {
         final BigInteger[] bigIntegers = SUPPLY.stream(Generator::anyBigInteger).limit(8).toArray(BigInteger[]::new);
         return Stream.of(new EncodeCase<>(boolean.class, true, Json.value(true)),
                          new EncodeCase<>(Boolean.class, false, Json.value(false)),
-                         nullEncodeCase(boolean.class),
                          nullEncodeCase(Boolean.class),
                          numberEncodeCase(byte.class, SUPPLY.anyByte()),
                          numberEncodeCase(Byte.class, SUPPLY.anyByte()),
@@ -88,8 +87,12 @@ class ProtonTest {
         return encodeCases().map(DecodeCase::new);
     }
 
-    static Stream<DecodeCase<?>> decodeByClassCases() {
-        return encodeByClassCases().map(DecodeCase::new);
+    private static List<Object> asList(final Object array) {
+        final List<Object> result = new ArrayList<>(Array.getLength(array));
+        for (int i = 0; i < Array.getLength(array); ++i) {
+            result.add(Array.get(array, i));
+        }
+        return result;
     }
 
     @ParameterizedTest
@@ -124,14 +127,6 @@ class ProtonTest {
         } else {
             assertEquals(given.expected, result);
         }
-    }
-
-    private List<Object> asList(final Object array) {
-        final List<Object> result = new ArrayList<>(Array.getLength(array));
-        for (int i = 0; i < Array.getLength(array); ++i) {
-            result.add(Array.get(array, i));
-        }
-        return result;
     }
 
     record DecodeCase<T>(Type<T> type, Class<T> tClass, Json.Value origin, T expected) {

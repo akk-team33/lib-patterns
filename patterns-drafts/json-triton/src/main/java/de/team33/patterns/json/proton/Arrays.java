@@ -10,7 +10,8 @@ import java.util.stream.IntStream;
 
 final class Arrays {
 
-    private static final Mapping.Support SUPPORT = new Mapping.Support() {
+    @SuppressWarnings("AnonymousInnerClassWithTooManyMethods")
+    static final Mapping.Support SUPPORT = new Mapping.Support() {
 
         @Override
         public boolean supports(final Type<?> type) {
@@ -22,6 +23,7 @@ final class Arrays {
             return t -> encode(type, t);
         }
 
+        @SuppressWarnings("BoundedWildcard")
         @Override
         public <T> Function<Json.Value, T> decoder(final Type<T> type) {
             return t -> decode(type, t);
@@ -53,9 +55,5 @@ final class Arrays {
                         .mapToObj(index -> java.lang.reflect.Array.get(array, index))
                         .map(element -> Proton.encode(subType, element))
                         .collect(Json.arrayCollector());
-    }
-
-    static Mapping.Support support() {
-        return SUPPORT;
     }
 }
