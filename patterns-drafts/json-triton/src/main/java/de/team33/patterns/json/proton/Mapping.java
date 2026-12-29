@@ -12,6 +12,7 @@ enum Mapping {
 
     BOOLEAN(Boolable.SUPPORT),
     NUMBER(Numerable.SUPPORT),
+    STRING(Stringable.SUPPORT),
     ARRAY(Arrays.SUPPORT);
 
     @SuppressWarnings("rawtypes")
@@ -53,13 +54,13 @@ enum Mapping {
 
     private static <T> Function<T, Json.Value> noEncoder(final Type<T> type) {
         return t -> {
-            throw new IllegalArgumentException("Cannot map " + type + " to Json");
+            throw new IllegalArgumentException("Cannot map " + type + " to Json.Value");
         };
     }
 
     private static <T> Function<Json.Value, T> noDecoder(final Type<T> type) {
         return t -> {
-            throw new IllegalArgumentException("Cannot map Json to " + type);
+            throw new IllegalArgumentException("Cannot map Json.Value to " + type);
         };
     }
 

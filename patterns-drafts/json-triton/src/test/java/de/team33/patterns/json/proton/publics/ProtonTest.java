@@ -3,22 +3,23 @@ package de.team33.patterns.json.proton.publics;
 import de.team33.patterns.arbitrary.mimas.Generator;
 import de.team33.patterns.json.charon.Json;
 import de.team33.patterns.json.proton.Proton;
+import de.team33.patterns.json.proton.sample.EnumSample;
 import de.team33.patterns.json.proton.testing.Supply;
 import de.team33.patterns.typing.proteus.Type;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Objects;
+import java.time.Instant;
+import java.util.*;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ProtonTest {
 
@@ -29,29 +30,36 @@ class ProtonTest {
         final BigInteger[] bigIntegers = SUPPLY.stream(Generator::anyBigInteger).limit(8).toArray(BigInteger[]::new);
         return Stream.of(new EncodeCase<>(boolean.class, true, Json.value(true)),
                          new EncodeCase<>(Boolean.class, false, Json.value(false)),
-                         nullEncodeCase(Boolean.class),
-                         numberEncodeCase(byte.class, SUPPLY.anyByte()),
-                         numberEncodeCase(Byte.class, SUPPLY.anyByte()),
-                         nullEncodeCase(Byte.class),
-                         numberEncodeCase(short.class, SUPPLY.anyShort()),
-                         numberEncodeCase(Short.class, SUPPLY.anyShort()),
-                         nullEncodeCase(Short.class),
-                         numberEncodeCase(int.class, SUPPLY.anyInt()),
-                         numberEncodeCase(Integer.class, SUPPLY.anyInt()),
-                         nullEncodeCase(Integer.class),
-                         numberEncodeCase(long.class, SUPPLY.anyLong()),
-                         numberEncodeCase(Long.class, SUPPLY.anyLong()),
-                         nullEncodeCase(Long.class),
-                         numberEncodeCase(float.class, SUPPLY.anyFloat()),
-                         numberEncodeCase(Float.class, SUPPLY.anyFloat()),
-                         nullEncodeCase(Float.class),
-                         numberEncodeCase(double.class, SUPPLY.anyDouble()),
-                         numberEncodeCase(Double.class, SUPPLY.anyDouble()),
-                         nullEncodeCase(Double.class),
-                         numberEncodeCase(BigInteger.class, SUPPLY.anyBigInteger()),
-                         nullEncodeCase(BigInteger.class),
-                         numberEncodeCase(BigDecimal.class, SUPPLY.anyBigDecimal()),
-                         nullEncodeCase(BigDecimal.class),
+                         nullCase(Boolean.class),
+                         numberCase(byte.class, SUPPLY.anyByte()),
+                         numberCase(Byte.class, SUPPLY.anyByte()),
+                         nullCase(Byte.class),
+                         numberCase(short.class, SUPPLY.anyShort()),
+                         numberCase(Short.class, SUPPLY.anyShort()),
+                         nullCase(Short.class),
+                         numberCase(int.class, SUPPLY.anyInt()),
+                         numberCase(Integer.class, SUPPLY.anyInt()),
+                         nullCase(Integer.class),
+                         numberCase(long.class, SUPPLY.anyLong()),
+                         numberCase(Long.class, SUPPLY.anyLong()),
+                         nullCase(Long.class),
+                         numberCase(float.class, SUPPLY.anyFloat()),
+                         numberCase(Float.class, SUPPLY.anyFloat()),
+                         nullCase(Float.class),
+                         numberCase(double.class, SUPPLY.anyDouble()),
+                         numberCase(Double.class, SUPPLY.anyDouble()),
+                         nullCase(Double.class),
+                         numberCase(BigInteger.class, SUPPLY.anyBigInteger()),
+                         nullCase(BigInteger.class),
+                         numberCase(BigDecimal.class, SUPPLY.anyBigDecimal()),
+                         nullCase(BigDecimal.class),
+                         stringCase(String.class, SUPPLY.anyString()),
+                         stringCase(char.class, SUPPLY.anyChar()),
+                         stringCase(Character.class, SUPPLY.anyChar()),
+                         stringCase(EnumSample.class, SUPPLY.anyOf(EnumSample.class)),
+                         new EncodeCase<>(Class.class, EnumSample.class, Json.value(EnumSample.class.getName())),
+                         stringCase(Instant.class, SUPPLY.anyInstant()),
+                         stringCase(UUID.class, UUID.randomUUID()),
                          new EncodeCase<>(int[].class, ints, encode(ints)),
                          new EncodeCase<>(BigInteger[].class, bigIntegers, encode(bigIntegers)));
     }
@@ -70,13 +78,18 @@ class ProtonTest {
                         .collect(Json.arrayCollector());
     }
 
-    private static <T> EncodeCase<T> nullEncodeCase(final Class<T> type) {
+    private static <T> EncodeCase<T> nullCase(final Class<T> type) {
         return new EncodeCase<>(type, null, Json.NULL);
     }
 
     @SuppressWarnings("BoundedWildcard")
-    private static <T> EncodeCase<T> numberEncodeCase(final Class<T> type, final T value) {
+    private static <T> EncodeCase<T> numberCase(final Class<T> type, final T value) {
         return new EncodeCase<>(type, value, Json.value(new BigDecimal(value.toString())));
+    }
+
+    @SuppressWarnings("BoundedWildcard")
+    private static <T> EncodeCase<T> stringCase(final Class<T> type, final T value) {
+        return new EncodeCase<>(type, value, Json.value(value.toString()));
     }
 
     static Stream<EncodeCase<?>> encodeByClassCases() {
@@ -127,6 +140,11 @@ class ProtonTest {
         } else {
             assertEquals(given.expected, result);
         }
+    }
+
+    @Test
+    final void decode_null() {
+        assertThrows(NullPointerException.class, () -> Proton.decode(String.class, null)); //.printStackTrace();
     }
 
     record DecodeCase<T>(Type<T> type, Class<T> tClass, Json.Value origin, T expected) {
