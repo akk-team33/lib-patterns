@@ -8,27 +8,9 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.stream.IntStream;
 
-final class Arrays {
+final class Arrays implements Mapping.Support {
 
-    @SuppressWarnings("AnonymousInnerClassWithTooManyMethods")
-    static final Mapping.Support SUPPORT = new Mapping.Support() {
-
-        @Override
-        public boolean supports(final Type<?> type) {
-            return type.core().isArray();
-        }
-
-        @Override
-        public <T> Function<T, Json.Value> encoder(final Type<T> type) {
-            return t -> encode(type, t);
-        }
-
-        @SuppressWarnings("BoundedWildcard")
-        @Override
-        public <T> Function<Json.Value, T> decoder(final Type<T> type) {
-            return t -> decode(type, t);
-        }
-    };
+    static final Mapping.Support SUPPORT = new Arrays();
 
     private Arrays() {}
 
@@ -55,5 +37,21 @@ final class Arrays {
                         .mapToObj(index -> java.lang.reflect.Array.get(array, index))
                         .map(element -> Proton.encode(subType, element))
                         .collect(Json.arrayCollector());
+    }
+
+    @Override
+    public boolean supports(final Type<?> type) {
+        return type.core().isArray();
+    }
+
+    @Override
+    public <T> Function<T, Json.Value> encoder(final Type<T> type) {
+        return t -> encode(type, t);
+    }
+
+    @SuppressWarnings("BoundedWildcard")
+    @Override
+    public <T> Function<Json.Value, T> decoder(final Type<T> type) {
+        return t -> decode(type, t);
     }
 }
