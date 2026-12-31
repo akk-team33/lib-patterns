@@ -62,13 +62,9 @@ final class Stringable implements Mapping.Support {
                       .thenComparing(Method::getName, String::compareTo);
 
     private static <T> Codec<T> newCodec(final Class<T> type) {
-        if (type.isEnum()) {
-            return rawEnumCodec(type);
-        } else {
-            return Optional.ofNullable(newDecoder(type))
-                           .map(decoder -> new Codec<>(Object::toString, decoder))
-                           .orElse(null);
-        }
+        return Optional.ofNullable(newDecoder(type))
+                       .map(decoder -> new Codec<>(Object::toString, decoder))
+                       .orElse(null);
     }
 
     private static <T> XFunction<String, T, ?> newDecoder(final Class<T> type) {

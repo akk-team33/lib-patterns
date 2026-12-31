@@ -10,10 +10,12 @@ import java.util.stream.Stream;
 
 enum Mapping {
 
+    PRIME(Prime.SUPPORT),
+    ARRAY(Arrays.SUPPORT),
+    ENUM(Enums.SUPPORT),
     BOOLEAN(Boolable.SUPPORT),
     NUMBER(Numerable.SUPPORT),
-    STRING(Stringable.SUPPORT),
-    ARRAY(Arrays.SUPPORT);
+    STRING(Stringable.SUPPORT);
 
     @SuppressWarnings("rawtypes")
     private static final Map<Type, Function> ENCODERS = new ConcurrentHashMap<>();
@@ -54,13 +56,13 @@ enum Mapping {
 
     private static <T> Function<T, Json.Value> noEncoder(final Type<T> type) {
         return t -> {
-            throw new IllegalArgumentException("Cannot map " + type + " to Json.Value");
+            throw new IllegalArgumentException("Cannot map " + type + " to any Json.Value");
         };
     }
 
     private static <T> Function<Json.Value, T> noDecoder(final Type<T> type) {
         return t -> {
-            throw new IllegalArgumentException("Cannot map Json.Value to " + type);
+            throw new IllegalArgumentException("Cannot map any Json.Value to " + type);
         };
     }
 
@@ -86,7 +88,7 @@ enum Mapping {
         }
 
         private static <T> T refuseNull(final Type<T> type) {
-            throw new IllegalArgumentException("Cannot map Json.NULL to " + type);
+            throw new IllegalArgumentException("Cannot map Json.NULL to (primitive) " + type);
         }
 
         private static <T> Function<Json.Value, T> rejectNull(final Type<T> type,

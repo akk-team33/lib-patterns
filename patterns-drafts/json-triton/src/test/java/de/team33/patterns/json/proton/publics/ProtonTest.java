@@ -25,6 +25,19 @@ class ProtonTest {
 
     private static final Supply SUPPLY = new Supply();
 
+    static Stream<DecodeCase<?>> failNullCases() {
+        return Stream.of(nullCase(void.class),
+                         nullCase(boolean.class),
+                         nullCase(byte.class),
+                         nullCase(short.class),
+                         nullCase(int.class),
+                         nullCase(long.class),
+                         nullCase(float.class),
+                         nullCase(double.class),
+                         nullCase(char.class))
+                     .map(DecodeCase::new);
+    }
+
     static Stream<EncodeCase<?>> encodeCases() {
         final int[] ints = {SUPPLY.anyInt(), SUPPLY.anyInt(), SUPPLY.anyInt(), SUPPLY.anyInt()};
         final BigInteger[] bigIntegers = SUPPLY.stream(Generator::anyBigInteger).limit(8).toArray(BigInteger[]::new);
@@ -144,7 +157,15 @@ class ProtonTest {
 
     @Test
     final void decode_null() {
-        assertThrows(NullPointerException.class, () -> Proton.decode(String.class, null)); //.printStackTrace();
+        assertThrows(NullPointerException.class,
+                     () -> Proton.decode(String.class, null)); //.printStackTrace();
+    }
+
+    @ParameterizedTest
+    @MethodSource("failNullCases")
+    final <T> void decode_JsonNull_primitive(final DecodeCase<T> given) {
+        assertThrows(IllegalArgumentException.class,
+                     () -> Proton.decode(given.tClass, given.origin)).printStackTrace();
     }
 
     record DecodeCase<T>(Type<T> type, Class<T> tClass, Json.Value origin, T expected) {
