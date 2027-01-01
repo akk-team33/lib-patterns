@@ -10,8 +10,8 @@ import java.util.stream.Stream;
 
 enum Mapping {
 
-    BOOLEAN(Boolable.SUPPORT),
-    NUMBER(Numerable.SUPPORT),
+    BOOLEAN(Booleans.SUPPORT),
+    NUMBER(Numbers.SUPPORT),
     STRING(Stringable.SUPPORT),
     ARRAY(Arrays.SUPPORT);
 
