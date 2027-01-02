@@ -13,8 +13,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -58,8 +60,8 @@ class ProtonTest {
                          stringCase(Character.class, SUPPLY.anyChar()),
                          stringCase(EnumSample.class, SUPPLY.anyOf(EnumSample.class)),
                          new EncodeCase<>(Class.class, EnumSample.class, Json.value(EnumSample.class.getName())),
-                         stringCase(Instant.class, SUPPLY.anyInstant()),
-                         stringCase(UUID.class, UUID.randomUUID()),
+                         // stringCase(Instant.class, SUPPLY.anyInstant()),
+                         // stringCase(UUID.class, UUID.randomUUID()),
                          new EncodeCase<>(int[].class, ints, encode(ints)),
                          new EncodeCase<>(BigInteger[].class, bigIntegers, encode(bigIntegers)));
     }

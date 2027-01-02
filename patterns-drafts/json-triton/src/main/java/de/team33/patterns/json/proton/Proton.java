@@ -61,7 +61,8 @@ public final class Proton {
     private enum Case implements Support {
 
         PRIMARY(Primary.SUPPORT),
-        ENUMS(Enums.SUPPORT);
+        ENUMS(Enums.SUPPORT),
+        ARRAYS(Arrays.SUPPORT);
 
         private final Support support;
 
