@@ -9,32 +9,36 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
+import static de.team33.patterns.json.proton.Codex.*;
+
 final class Primary implements Proton.Support {
 
     static final Proton.Support SUPPORT = new Primary();
-
-    private static final Codec<Boolean, Json.Value> JSON_BOOLEAN =
-            Codec.setup(Json::value, Json.Value::asBoolean);
-    private static final Codec<BigDecimal, Json.Value> JSON_NUMBER =
-            Codec.setup(Json::value, Json.Value::asBigDecimal);
-    private static final Codec<String, Json.Value> JSON_STRING =
-            Codec.setup(Json::value, Json.Value::asString);
 
     @SuppressWarnings("rawtypes")
     private static final Map<Class, Codec> CODECS = new HashMap<>();
 
     static {
-        setup(Boolean.class, Codec.setup(Function.identity(), Function.identity()), JSON_BOOLEAN);
-        setup(Byte.class, Codec.setup(BigDecimal::valueOf, BigDecimal::byteValueExact), JSON_NUMBER);
-        setup(Short.class, Codec.setup(BigDecimal::valueOf, BigDecimal::shortValueExact), JSON_NUMBER);
-        setup(Integer.class, Codec.setup(BigDecimal::valueOf, BigDecimal::intValueExact), JSON_NUMBER);
-        setup(Long.class, Codec.setup(BigDecimal::valueOf, BigDecimal::longValueExact), JSON_NUMBER);
-        setup(Float.class, Codec.setup(val -> new BigDecimal(val.toString()), BigDecimal::floatValue), JSON_NUMBER);
-        setup(Double.class, Codec.setup(val -> new BigDecimal(val.toString()), BigDecimal::doubleValue), JSON_NUMBER);
-        setup(BigInteger.class, Codec.setup(BigDecimal::new, BigDecimal::toBigIntegerExact), JSON_NUMBER);
-        setup(BigDecimal.class, Codec.setup(Function.identity(), Function.identity()), JSON_NUMBER);
-        setup(Character.class, Codec.setup(Object::toString, Primary::toChar), JSON_STRING);
-        setup(String.class, Codec.setup(Function.identity(), Function.identity()), JSON_STRING);
+        setup(Boolean.class, Codec.combo(Function.identity(), Function.identity()), JSON_BOOLEAN);
+        setup(Byte.class, Codec.combo(BigDecimal::valueOf, BigDecimal::byteValueExact), JSON_NUMBER);
+        setup(Short.class, Codec.combo(BigDecimal::valueOf, BigDecimal::shortValueExact), JSON_NUMBER);
+        setup(Integer.class, Codec.combo(BigDecimal::valueOf, BigDecimal::intValueExact), JSON_NUMBER);
+        setup(Long.class, Codec.combo(BigDecimal::valueOf, BigDecimal::longValueExact), JSON_NUMBER);
+        setup(Float.class, Codec.combo(val -> new BigDecimal(val.toString()), BigDecimal::floatValue), JSON_NUMBER);
+        setup(Double.class, Codec.combo(val -> new BigDecimal(val.toString()), BigDecimal::doubleValue), JSON_NUMBER);
+        setup(BigInteger.class, Codec.combo(BigDecimal::new, BigDecimal::toBigIntegerExact), JSON_NUMBER);
+        setup(BigDecimal.class, Codec.combo(Function.identity(), Function.identity()), JSON_NUMBER);
+        setup(Character.class, Codec.combo(Object::toString, Primary::toChar), JSON_STRING);
+        setup(String.class, Codec.combo(Function.identity(), Function.identity()), JSON_STRING);
+        setup(Class.class, Codec.combo(Class::getName, Primary::toClass), JSON_STRING);
+    }
+
+    private static Class<?> toClass(final String name) {
+        try {
+            return Class.forName(name);
+        } catch (final ClassNotFoundException e) {
+            throw new IllegalArgumentException(e.getMessage(), e);
+        }
     }
 
     private Primary() {}
@@ -43,7 +47,7 @@ final class Primary implements Proton.Support {
         if (1 == s.length()) {
             return s.charAt(0);
         } else {
-            throw new IllegalArgumentException("expected s to be a string of length 1 - but was \"%s\"".formatted(s));
+            throw new IllegalArgumentException("expected a string of length 1 - but was \"%s\"".formatted(s));
         }
     }
 

@@ -10,7 +10,7 @@ import java.util.function.Function;
  */
 interface Codec<M, F> {
 
-    static <M, F> Codec<M, F> setup(final Function<? super M, ? extends F> encoder,
+    static <M, F> Codec<M, F> combo(final Function<? super M, ? extends F> encoder,
                                     final Function<? super F, ? extends M> decoder) {
         return new Codec<>() {
 

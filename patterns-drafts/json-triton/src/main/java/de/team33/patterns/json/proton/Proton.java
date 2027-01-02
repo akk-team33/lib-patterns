@@ -60,7 +60,8 @@ public final class Proton {
 
     private enum Case implements Support {
 
-        PRIMARY(Primary.SUPPORT);
+        PRIMARY(Primary.SUPPORT),
+        ENUMS(Enums.SUPPORT);
 
         private final Support support;
 
@@ -73,7 +74,7 @@ public final class Proton {
         }
 
         private static <T> Codec<T, Json.Value> nullable(final Codec<T, Json.Value> codec) {
-            return Codec.setup(model -> (null == model) ? Json.NULL : codec.encode(model),
+            return Codec.combo(model -> (null == model) ? Json.NULL : codec.encode(model),
                                json -> json.isNull() ? null : codec.decode(json));
         }
 

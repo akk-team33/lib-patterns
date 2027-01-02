@@ -144,7 +144,8 @@ class ProtonTest {
 
     @Test
     final void decode_null() {
-        assertThrows(NullPointerException.class, () -> Proton.decode(String.class, null)).printStackTrace();
+        assertThrows(NullPointerException.class,
+                     () -> Proton.decode(String.class, null)); //.printStackTrace();
     }
 
     record DecodeCase<T>(Type<T> type, Class<T> tClass, Json.Value origin, T expected) {
