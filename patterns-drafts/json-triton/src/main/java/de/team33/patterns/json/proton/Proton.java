@@ -60,7 +60,7 @@ public final class Proton {
 
     private enum Case implements Support {
 
-        BOOLEAN(Booleans.SUPPORT);
+        PRIMARY(Primary.SUPPORT);
 
         private final Support support;
 

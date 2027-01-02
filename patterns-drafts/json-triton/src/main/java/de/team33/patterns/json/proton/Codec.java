@@ -26,6 +26,21 @@ interface Codec<M, F> {
         };
     }
 
+    static <M, S, F> Codec<M, F> staged(final Codec<M, S> stage1, final Codec<S, F> stage2) {
+        return new Codec<>() {
+
+            @Override
+            public F encode(final M model) {
+                return stage2.encode(stage1.encode(model));
+            }
+
+            @Override
+            public M decode(final F format) {
+                return stage1.decode(stage2.decode(format));
+            }
+        };
+    }
+
     F encode(final M model);
 
     M decode(final F format);
